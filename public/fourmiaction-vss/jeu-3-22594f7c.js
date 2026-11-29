@@ -1367,7 +1367,8 @@
     if (A.dio.css && !document.getElementById("dio-css")) document.head.appendChild(el("style", { id: "dio-css" }, A.dio.css));
     // le plan est affiché comme une image (rastérisée une fois par le navigateur) : bien plus léger qu'un SVG vivant
     if (!dioHTML.url) dioHTML.url = litURL(0);
-    const base = dioHTML.url ? `<img class="dio-img" src="${dioHTML.url}" alt="" draggable="false" decoding="async">` : A.dio.svg;
+    // (téléphone et tablette : l'image est posée en version matricielle dès qu'elle est prête, voir Rast)
+    const base = dioHTML.url ? `<img class="dio-img" ${Rast.on ? "data-rast" : "src"}="${dioHTML.url}" alt="" draggable="false" decoding="async">` : A.dio.svg;
     // matières du plan (pour les calques en SVG vivant), une seule fois dans la page
     const defs = A.dio.defs && !document.getElementById("dio-defs") ? `<svg id="dio-defs" width="0" height="0" style="position:absolute" aria-hidden="true">${A.dio.defs}</svg>` : "";
     // ce qui est devant (préau, portail, clôture, lampadaires…) est recopié au-dessus, rangé par profondeur avec les personnages
@@ -1380,9 +1381,49 @@
   function litStyle(svg, lvl) { return lvl ? svg.replace("</style>", LIT_CSS[lvl] + "</style>") : svg; }
   function litURL(lvl) {
     litURL.c = litURL.c || {};
-    if (litURL.c[lvl] == null) { try { litURL.c[lvl] = URL.createObjectURL(new Blob([litStyle(A.dio.img || A.dio.svg, lvl)], { type: "image/svg+xml" })); } catch (e) { litURL.c[lvl] = ""; } }
+    if (litURL.c[lvl] == null) { try { const t = litStyle(A.dio.img || A.dio.svg, lvl); litURL.c[lvl] = URL.createObjectURL(new Blob([t], { type: "image/svg+xml" })); if (typeof Rast !== "undefined") Rast.note(litURL.c[lvl], t); } catch (e) { litURL.c[lvl] = ""; } }
     return litURL.c[lvl];
   }
+  // Téléphones et tablettes : le plan (et les toits des bâtiments) sont convertis UNE fois en image matricielle de taille
+  // raisonnable. Laissé en dessin vectoriel, Safari le redessinait en entier à chaque mouvement de caméra, à la taille
+  // agrandie (des centaines de Mo) : images saccadées pendant les déplacements, puis page qui plante et revient à l'accueil.
+  // Le calque net (hires) redessine toujours la partie visible en vectoriel une fois la caméra posée : rien ne devient flou.
+  const Rast = {
+    on: (() => { try { return matchMedia("(hover: none)").matches || /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || "")); } catch (e) { return false; } })(),
+    txt: new Map(), done: new Map(), q: Promise.resolve(),
+    // le texte SVG derrière une adresse blob (pour pouvoir le redessiner à la taille voulue)
+    note(u, svg) { if (u) this.txt.set(u, svg); return u; },
+    url(u, w) {
+      const k = u + "|" + w; if (this.done.has(k)) return this.done.get(k);
+      const svg = this.txt.get(u); if (!svg) return Promise.resolve(u);
+      // une conversion à la fois : jamais deux grands dessins en mémoire en même temps
+      const p = this.q = this.q.then(() => new Promise((ok) => {
+        try {
+          const i0 = svg.indexOf("<svg"), i1 = svg.indexOf(">", i0), tag = svg.slice(i0, i1), m = /viewBox="([^"]+)"/.exec(tag);
+          const vb = m ? m[1].split(/[\s,]+/).map(Number) : null; if (!vb || !(vb[2] > 0)) return ok(u);
+          const W = Math.max(64, Math.round(w)), H = Math.max(64, Math.round(W * vb[3] / vb[2]));
+          const sized = svg.slice(0, i0) + tag.replace(/\s(width|height)="[^"]*"/g, "") + ` width="${W}" height="${H}"` + svg.slice(i1);
+          const su = URL.createObjectURL(new Blob([sized], { type: "image/svg+xml" })), I = new Image();
+          const fail = () => { try { URL.revokeObjectURL(su); } catch (e) { } ok(u); };
+          I.onload = () => {
+            try {
+              const c = document.createElement("canvas"); c.width = W; c.height = H;
+              c.getContext("2d").drawImage(I, 0, 0, W, H); URL.revokeObjectURL(su); I.onload = I.onerror = null; I.src = "";   // (sans quoi vider l'image déclencherait « erreur »)
+              c.toBlob((b) => { c.width = c.height = 0; ok(b ? URL.createObjectURL(b) : u); }, "image/png");
+            } catch (e) { fail(); }
+          };
+          I.onerror = fail; I.src = su;
+        } catch (e) { ok(u); }
+      }));
+      this.done.set(k, p); return p;
+    },
+    // pose l'image (vectorielle sur ordinateur, matricielle sur téléphone et tablette) et attend qu'elle soit prête à l'écran
+    load(img, u, w) {
+      if (!u) return Promise.resolve();
+      if (!this.on) { img.src = u; return img.decode ? img.decode().catch(() => { }) : Promise.resolve(); }
+      return this.url(u, Math.min(2800, w)).then((r) => { img.src = r; return img.decode ? img.decode().catch(() => { }) : null; });
+    },
+  };
   const LIT = { golden: 1, evening: 2, night: 2 };
   // niveau des lumières selon l'heure lue à l'écran : éteint avant 16 h 30, puis tout s'allume peu à peu jusqu'à 18 h
   function litLevel(sc, amb) {
@@ -1423,7 +1464,7 @@
       const st = mode === "nob" ? `[data-shut="${G}"],[data-lid="${G}"]{display:none!important}` : mode === "ghost" ? `*{visibility:hidden}[data-shut="${G}"],[data-shut="${G}"] *,[data-lid="${G}"],[data-lid="${G}"] *{visibility:visible}` : mode === "open" ? `${q("data-open")}{display:inline}${q("data-lid")},[data-shut="${G}"]{display:none}${(L.also || []).map((g) => `[data-shut="${g}"]`).join(",")}${(L.also || []).length ? "{opacity:.3}" : ""}${nx ? `[data-wl="${nx}"],[data-wld="${nx}"]{display:none}[data-wlo="${nx}"]{display:inline}` : ""}`
         : `*{visibility:hidden}${all.map((g) => `[data-lid="${g}"],[data-lid="${g}"] *`).join(",")}{visibility:visible}`;
       const svg = litStyle(A.dio.img || A.dio.svg, lvl).replace(/viewBox="[^"]*"/, `viewBox="${L.vb}"`).replace("</style>", st + "</style>");
-      try { this.url[k] = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); } catch (e) { this.url[k] = ""; }
+      try { this.url[k] = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); Rast.note(this.url[k], svg); } catch (e) { this.url[k] = ""; }
       return this.url[k];
     },
   };
@@ -1662,6 +1703,7 @@
         `<div class="wext"><div class="wcam">${dioHTML()}<div class="wacts"></div></div></div><div class="wint"><div class="wroom"></div><p class="wname"></p></div><i class="wvig"></i><i class="wgrade"></i><i class="wsky"><b class="wsun"></b><b class="wmoon"></b></i><i class="wdof"></i>${fieldGrass()}`);
       document.body.insertBefore(this.el, document.body.firstChild);
       this.cam = this.el.querySelector(".wcam"); this.wint = this.el.querySelector(".wint");
+      { const b = this.cam && this.cam.querySelector(".dio-img[data-rast]"); if (b) Rast.load(b, b.dataset.rast, this.rw()).then(() => { this._hiL = setTimeout(() => this.hires(), 60); }); }
       // le soleil et la lune sont posés dans le paysage (au-dessus du fond du terrain) : ils ne suivent plus la caméra
       ["wmoon", "wsun"].forEach((k) => { const b = this.el.querySelector("." + k); if (b) this.cam.insertBefore(b, this.cam.firstChild); });
     },
@@ -1835,7 +1877,7 @@
       cancelAnimationFrame(this._lf); { const hp = this.cam && this.cam.querySelector(".dio-hires"); if (hp) hp.remove(); if (this.cam) this.cam.classList.remove("hi-on"); clearTimeout(this._hiL); this._hiL = setTimeout(() => this.hires(), (ms || 0) + 300); }
       const layer = (k) => {
         let ov = im.parentNode.querySelector(".lit-ov.l" + k);
-        if (!ov) { ov = im.cloneNode(); ov.classList.add("lit-ov", "l" + k); ov.removeAttribute("style"); ov.style.opacity = "0"; ov.style.transition = "none"; ov.src = litURL(k);
+        if (!ov) { ov = im.cloneNode(); ov.classList.add("lit-ov", "l" + k); ov.removeAttribute("style"); ov.removeAttribute("data-rast"); ov.style.opacity = "0"; ov.style.transition = "none"; ov._rp = Rast.load(ov, litURL(k), this.rw());
           (k === 2 ? (im.parentNode.querySelector(".lit-ov.l1") || im) : im).after(ov); }
         return ov;
       };
@@ -1862,7 +1904,7 @@
         };
         this._lf = requestAnimationFrame(f);
       };
-      Promise.all(need.map((x) => (x.decode ? x.decode().catch(() => {}) : null))).then(go);
+      Promise.all(need.map((x) => x._rp || (x.decode ? x.decode().catch(() => {}) : null))).then(go);
     },
     // (posé sur les halos des lampadaires eux-mêmes, pas sur toute la scène : sinon le style de toute la scène était
     // recalculé à chaque changement de lumière)
@@ -2169,6 +2211,9 @@
       const tick = () => { if (!w.isConnected) return; const g = feet[Math.floor(Math.random() * feet.length)]; g.style.opacity = g.style.opacity === "1" ? "0" : "1"; setTimeout(tick, 2600 + Math.random() * 2600); };
       setTimeout(tick, 1800);
     },
+    // largeur (en pixels) des versions matricielles : le plan entier, et le toit d'un bâtiment (vu de plus près)
+    rw() { return Math.min(2800, Math.round(((this.cam && this.cam.offsetWidth) || 1100) * 2.4)); },
+    lw(G) { const L = A.dio.lids && A.dio.lids[G]; return Math.min(2048, Math.round(((this.cam && this.cam.offsetWidth) || 1100) * ((L && L.w) || 40) / 100 * 4)); },
     // lève le toit du bâtiment de la salle « room » ; room = null : on referme
     roof(room, S) {
       const IN = room && A.dio.inner && A.dio.inner[room], G = IN ? IN.G : null, host = this.cam.querySelector(".wlids"), cur = this.lid;
@@ -2176,9 +2221,9 @@
       const holeSrc = G ? Lids.src(G, "open", room) : "";
       if (cur && cur.G === G) {   // même bâtiment : on change de salle (la cloison abaissée change aussi)
         if (cur.room !== room) {
-          cur.room = room; const im = new Image(); im.className = "wlid hole"; im.alt = ""; im.src = holeSrc;
+          cur.room = room; const im = new Image(); im.className = "wlid hole"; im.alt = "";
           Object.assign(im.style, { left: cur.h.style.left, top: cur.h.style.top, width: cur.h.style.width, aspectRatio: cur.h.style.aspectRatio });
-          (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { if (this.lid !== cur) return; host.insertBefore(im, cur.h); cur.h.remove(); cur.h = im; im.classList.add("ready"); this.people(room, S); });
+          Rast.load(im, holeSrc, this.lw(G)).catch(() => {}).then(() => { if (this.lid !== cur) return; host.insertBefore(im, cur.h); cur.h.remove(); cur.h = im; im.classList.add("ready"); this.people(room, S); });
         } else this.people(room, S);
         return;
       }
@@ -2195,9 +2240,9 @@
       }
       if (!G) return;
       const L = A.dio.lids[G], pos = `left:${L.l}%;top:${L.t}%;width:${L.w}%;aspect-ratio:${L.r}`;
-      const h = el("img", { class: "wlid hole" + (Q ? " instant" : ""), alt: "", src: holeSrc, style: pos }), t = el("img", { class: "wlid top" + (Q ? " instant" : ""), alt: "", src: Lids.src(G, "lid"), style: pos });
+      const h = el("img", { class: "wlid hole" + (Q ? " instant" : ""), alt: "", style: pos }), t = el("img", { class: "wlid top" + (Q ? " instant" : ""), alt: "", style: pos });
       host.appendChild(h); host.appendChild(t); const me = this.lid = { G, room, h, t };
-      Promise.all([h, t].map((i) => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))).then(() => {
+      Promise.all([Rast.load(h, holeSrc, this.lw(G)), Rast.load(t, Lids.src(G, "lid"), this.lw(G))].map((p) => p.catch(() => {}))).then(() => {
         if (this.lid !== me) return;
         // mode direct (après l'écran noir) : la salle est déjà ouverte, ses occupants déjà là
         if (Q) { t.classList.add("ready", "open"); h.classList.add("ready"); this.people(room, S, true); return; }
@@ -2890,6 +2935,7 @@
       <div class="lx-hud"><div class="counter" aria-live="polite"><span id="cnt">0</span> / ${sc.spots.length} lieux visités</div>${left ? `<div class="lx-clock" role="timer" aria-label="Temps restant"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="t0" cx="22" cy="22" r="19"/><circle class="t1" cx="22" cy="22" r="19" pathLength="100"/></svg><b id="lx-t">${left}</b></div>` : ""}</div></div>`;
     const map = el("div", { class: "map" + (dio ? " dio" : "") }, dio ? dioHTML() : A.map);
     if (dio) map.style.aspectRatio = String(dio.ratio);
+    { const b = map.querySelector(".dio-img[data-rast]"); if (b) Rast.load(b, b.dataset.rast, World.rw()); }   // (même plan, même version matricielle)
     const card = el("div", { class: "spotcard", hidden: true, role: "dialog", "aria-modal": "false", "aria-labelledby": "spot-t" });
     sc.spots.forEach((s, i) => {
       const z = dio ? dio.zones[s.key] : s;
@@ -4637,6 +4683,7 @@
     wrap.innerHTML = `<div class="maphead"><div>${kicker(sc.kicker)}<h2 id="h-${sc.id}">${esc(sc.title)}</h2><p class="lead">${esc(sc.intro)}</p></div>
       <div class="lx-hud"><div class="lx-clock" role="timer"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="t0" cx="22" cy="22" r="19"/><circle class="t1" cx="22" cy="22" r="19" pathLength="100"/></svg><b>${sc.timer}</b></div></div></div>`;
     const box = el("div", { class: "mapbox" }), map = el("div", { class: "map dio" }, dioHTML());
+    { const b = map.querySelector(".dio-img[data-rast]"); if (b) Rast.load(b, b.dataset.rast, World.rw()); }
     box.appendChild(map);
     // autour de la personne cherchée, d'autres enfants font autre chose (ils discutent, montrent, sont assis sur le banc)
     const people = [[sc.who, sc.at[0], sc.at[1], true]].concat(sc.decoys.map(([w, x, y]) => [w, x, y, false])).concat((sc.around || []).map(([w, x, y, ps]) => [w, x, y, false, ps]));

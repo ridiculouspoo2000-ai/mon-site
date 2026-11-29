@@ -703,7 +703,13 @@
       const slot = { a: null }; this.env.set(u, slot);
       try {
         const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C) return slot;
-        fetch(u).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, ko) => { const c = new C(1, 2, 22050); const p = c.decodeAudioData(b, ok, ko); if (p && p.then) p.then(ok, ko); }))
+        // un seul décodeur audio pour toute la partie, une réplique à la fois : sur iPhone, Safari limite le nombre de
+        // contextes audio ouverts (un nouveau à chaque réplique de Nour finissait par faire planter la page)
+        if (!this._oc) { try { this._oc = new C(1, 2, 22050); } catch (e) { return slot; } }
+        const oc = this._oc;
+        this._dq = (this._dq || Promise.resolve()).then(() => fetch(u)).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, ko) => { const p = oc.decodeAudioData(b, ok, ko); if (p && p.then) p.then(ok, ko); }));
+        const job = this._dq; this._dq = job.catch(() => { });
+        job
           .then((buf) => {
             const d = buf.getChannelData(0), n = Math.max(1, Math.round(buf.sampleRate * this.FR)), m = Math.ceil(d.length / n), a = new Float32Array(m);
             let mx = 0; for (let i = 0; i < m; i++) { let q = 0; const e = Math.min(d.length, (i + 1) * n); for (let j = i * n; j < e; j++) q += d[j] * d[j]; a[i] = Math.sqrt(q / Math.max(1, e - i * n)); if (a[i] > mx) mx = a[i]; }
@@ -2803,7 +2809,7 @@
       const form = su.querySelector(".su-form");
       const fmt = seg("Format de l’accueil", [[false, "Sans hébergement", "ALSH · les enfants repartent chaque soir avec leur famille."], [true, "Avec hébergement", "ALAH · une nuit sur place le mercredi, un parcours en plus sur les risques de la nuit."]], () => !!st.nuitee, (v) => { st.nuitee = v; }, "two");
       const lvl = seg("Niveau de difficulté", [[2, "Adulte", "Niveau standard : des choix nuancés, on hésite vraiment."], [3, "Adulte expert", "Pour affiner : des situations très précises et nuancées, tout est chronométré."]], () => st.level === 3 ? 3 : 2, (v) => { st.level = v; }, "two");
-      form.append(el("p", { class: "flabel" }, "Format de l’accueil"), fmt, el("p", { class: "flabel" }, "Niveau <span>(modifiable à tout moment)</span>"), lvl,
+      form.append(el("p", { class: "flabel" }, "Format de l’accueil"), fmt, el("p", { class: "flabel" }, "Niveau"), lvl,
         btn("Commencer la semaine", () => { save(); next(); }), btn("Revenir à mon personnage", () => { Voice.stop(); stepLook(); }, "linkb"));
       su.querySelector("h2").focus({ preventScroll: true }); n.scrollIntoView({ block: "start" });
       if (n.isConnected) Voice.say("narr", ROLE.goalVoice);

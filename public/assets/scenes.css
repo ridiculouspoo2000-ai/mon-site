@@ -169,3 +169,21 @@ html.ap-scenes .fx-curtain{clip-path:inset(100% 0 0 0 round var(--fx-r,24px));tr
 html.ap-scenes .fx-curtain.fx-cur-in{clip-path:inset(0 0 0 0 round var(--fx-r,24px))}
 html.ap-scenes .fx-curtain.fx-cur-done{clip-path:none;will-change:auto;transition:none}
 html.ap-reduced .fx-curtain{clip-path:none!important}
+/* ---------- Héros de l’accueil sur tablette tactile (iPad…) : comme sur téléphone, joué une fois à l’arrivée ----------
+   (le grand titre qui rétrécissait au fil du défilement obligeait Safari à redessiner le texte à chaque image) */
+@media(min-width:901px) and (hover:none){
+html.ap-scenes .sc-hero2{height:auto}
+html.ap-scenes .sc-hero2 .sc-pin{position:relative;top:auto;height:auto;min-height:calc(100svh - 68px);padding:60px 0 80px}
+html.ap-scenes .sc-hero2 h1,html.ap-scenes .sc-hero2:not(.h2-ready) h1{will-change:auto;opacity:1}
+html.ap-scenes .sc-hero2 .hero-line{display:inline-block;opacity:0;transform:translate3d(0,28px,0);will-change:transform,opacity}
+html.ap-scenes .sc-hero2.h2-go .hero-line{opacity:1;transform:none;transition:opacity .8s var(--ease),transform 1s var(--ease)}
+html.ap-scenes .sc-hero2.h2-go .hero-line:nth-of-type(2){transition-delay:.12s}
+html.ap-scenes .sc-hero2.h2-go .hero-line:nth-of-type(3){transition-delay:.24s}
+html.ap-scenes .sc-hero2 em.fx-fill{--f:0%}
+html.ap-scenes .sc-hero2.h2-go em.fx-fill{--f:100%;transition:--f 1.15s cubic-bezier(.65,0,.35,1) .5s}
+html.ap-scenes .sc-hero2.h2-go h1 .hero-line:nth-of-type(3) em.fx-fill{transition-delay:.85s}
+html.ap-scenes .sc-hero2 .h2-copy .lead,html.ap-scenes .sc-hero2 .h2-copy .buttons{opacity:0;transform:translate3d(0,22px,0);will-change:transform,opacity}
+html.ap-scenes .sc-hero2.h2-go .h2-copy .lead{opacity:1;transform:none;transition:opacity .9s var(--ease) 1.15s,transform 1s var(--ease) 1.15s}
+html.ap-scenes .sc-hero2.h2-go .h2-copy .buttons{opacity:1;transform:none;transition:opacity .9s var(--ease) 1.3s,transform 1s var(--ease) 1.3s}
+html.ap-scenes .sc-hero2 .h2-photo{clip-path:circle(0% at 50% 45%)}
+}

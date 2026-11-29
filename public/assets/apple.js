@@ -185,7 +185,9 @@
     addEventListener('resize', () => { geo = null; });
     // Téléphone : le titre s’écrit dès l’arrivée (lignes qui montent, mots colorés qui se remplissent),
     // puis le texte et les boutons arrivent ; la photo s’ouvre en cercle, puis suit le défilement.
-    let intro = 0, open2 = 0, mobile = !wide();
+    // (tablette tactile : même héros que sur téléphone, joué une fois à l’arrivée ; le grand titre qui rétrécit au défilement
+    // obligeait Safari à redessiner le texte à chaque image, et le haut de l’accueil saccadait sur iPad)
+    let intro = 0, open2 = 0, mobile = !wide() || TOUCH_DEV;
     if (mobile && !reduced) {
       hero.classList.add('h2-m');
       requestAnimationFrame(() => requestAnimationFrame(() => hero.classList.add('h2-go')));
@@ -194,7 +196,7 @@
       requestAnimationFrame(tick);
     }
     scenes.push(() => {
-      if (!wide()) {
+      if (!wide() || TOUCH_DEV) {
         h1.style.transform = ''; after.forEach(e => { e.style.opacity = ''; e.style.transform = ''; e.style.pointerEvents = ''; });
         if (!hero.classList.contains('h2-m')) { photo.style.clipPath = ''; ems.forEach(e => e.style.setProperty('--f', '100%')); return; }
         ems.forEach(e => e.style.removeProperty('--f'));

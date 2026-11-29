@@ -164,3 +164,13 @@ html.ap-reduced .fa-fourmi *{animation:none!important;transition:none!important}
 .fa-fourmi[data-state="think"] .fa-siri{opacity:.28}
 @media (prefers-reduced-motion:reduce){.fa-siri i{animation:none}}
 .fa-u,.fa-u p{color:#fff!important}
+/* L’antenne et les yeux de Mica bougent en continu : ces petits mouvements restent enfermés dans son dessin
+   (sinon le navigateur recalculait la mise en page de toute la page à chaque image, ce qui ralentissait tout le site) */
+.fa-ant{contain:layout paint style}
+.fa-ant svg{contain:layout style}
+/* Le halo « Siri » n’existe que pendant que Mica cherche : invisible, il ne tourne plus et n’occupe plus la carte
+   graphique (un grand dégradé qui tournait en permanence derrière tout l’écran, même caché : c’était très lourd sur iPad) */
+.fa-siri{visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.fa-siri i{animation-play-state:paused;will-change:auto}
+.fa-fourmi[data-state="think"] .fa-siri{visibility:visible;transition:opacity .45s ease,visibility 0s}
+.fa-fourmi[data-state="think"] .fa-siri i{animation-play-state:running;will-change:transform}

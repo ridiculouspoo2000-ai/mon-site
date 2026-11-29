@@ -32,10 +32,16 @@
   // Hauteur d’écran stable sur téléphone (la barre d’adresse ne fait plus sauter les effets).
   let VH = document.documentElement.clientHeight || innerHeight, VW0 = innerWidth, gen = 0;
   const geoC = new WeakMap();
+  // Position de défilement lue une fois par image (au début de l’image, quand la page est à jour) : lire window.scrollY
+  // après qu’un effet a modifié un style oblige le navigateur à recalculer toute la page, et ce plusieurs fois par image.
+  let sy = scrollY, SX = scrollX, syF = -1;
+  addEventListener('scroll', () => { sy = scrollY; SX = scrollX; syF = fno; }, { passive: true });
+  let fno = 0; const SY = () => { if (syF !== fno) { syF = fno; sy = scrollY; SX = scrollX; } return sy; };
+  (function tickF() { fno++; requestAnimationFrame(tickF); })();
   const box = el => {
     let g = geoC.get(el);
     if (!g || g.gen !== gen) { let y = 0, x = 0, n = el; while (n) { y += n.offsetTop || 0; x += n.offsetLeft || 0; n = n.offsetParent; } g = { gen, y, x, h: el.offsetHeight || 0, w: el.offsetWidth || 0 }; geoC.set(el, g); }
-    const top = g.y - scrollY; return { top, bottom: top + g.h, height: g.h, left: g.x - scrollX, width: g.w };
+    const top = g.y - SY(); return { top, bottom: top + g.h, height: g.h, left: g.x - SX, width: g.w };
   };
   const regeo = () => { gen++; };
   addEventListener('resize', () => { const w = innerWidth, h = document.documentElement.clientHeight || innerHeight; if (!coarse || Math.abs(w - VW0) > 30 || Math.abs(h - VH) > 160) { VW0 = w; VH = h; } regeo(); }, { passive: true });
@@ -176,6 +182,18 @@
     // épinglage relu seulement quand la page change de mise en page (et non à chaque image)
     let pinG = -1, pinV = false;
     const pinned = () => { if (pinG !== gen) { pinG = gen; pinV = !!pin && getComputedStyle(pin).position === 'sticky'; } return pinV; };
+    // Position du canevas à l’écran sans getBoundingClientRect (qui, appelé à chaque image après d’autres effets, forçait
+    // un recalcul complet de la page : c’était la plus grosse dépense du site sur tablette) : géométrie mise en cache, plus
+    // le calcul de l’épinglage (position: sticky, top: 0).
+    let rG = -1, rc = null;
+    const rect = () => {
+      if (!pinned()) return cv.getBoundingClientRect();
+      // (mesurée une fois par mise en page : la section ne bouge pas, seule la page défile)
+      if (rG !== gen) { rG = gen; const cs = getComputedStyle(sec), sr = sec.getBoundingClientRect(), pr = pin.getBoundingClientRect();
+        rc = { y: sr.top + scrollY, h: sr.height, pt: parseFloat(cs.paddingTop) || 0, pb: parseFloat(cs.paddingBottom) || 0, ph: pin.offsetHeight, ct: cv.offsetTop, x: pr.left + scrollX + cv.offsetLeft, cw: cv.offsetWidth, ch: cv.offsetHeight }; }
+      const st = rc.y - SY(), top = Math.min(Math.max(st + rc.pt, 0), st + rc.h - rc.pb - rc.ph) + rc.ct, left = rc.x - SX;
+      return { top, bottom: top + rc.ch, height: rc.ch, left, width: rc.cw };
+    };
     const progress = r => {
       if (pinned()) { const s = box(sec), vh = VH || innerHeight, run = Math.max(1, s.height - vh); return clamp((vh * .35 - s.top) / (run * .78 + vh * .35)); }
       const c = r.top + r.height / 2; return W < 600 ? clamp((innerHeight * .98 - c) / (innerHeight * .73)) : clamp((innerHeight * .92 - c) / (innerHeight * .42));
@@ -224,7 +242,7 @@
     const BUCKETS = 12;
     function frame(now) {
       if (!ready) return;
-      const R = reduced ? null : cv.getBoundingClientRect();   // position réelle à l’écran (le canevas est épinglé)
+      const R = reduced ? null : rect();   // position à l’écran (calculée, sans forcer le navigateur à recalculer la page)
       const clearFly = () => { if (!cleared) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, fly.width, fly.height); cleared = true; fb = null; } };
       // Section dépassée (mot sorti par le haut) : plus rien à dessiner.
       if (!reduced && R.bottom < -40) { clearFly(); return; }

@@ -365,7 +365,11 @@
         // la zone des satellites s’étend jusqu’aux bords de l’écran (mesurés à chaque changement de mise en page)
         { const vis = bd.parentElement; let g0 = -1;
           const edges = () => { if (g0 === gen) return; g0 = gen; const r = box(vis), W = document.documentElement.clientWidth;   // (place dans la page, sans les mouvements en cours)
-            bd.style.setProperty('--cl', Math.max(0, r.left).toFixed(0) + 'px'); bd.style.setProperty('--cr', Math.max(0, W - r.left - r.width).toFixed(0) + 'px'); };
+            bd.style.setProperty('--cl', Math.max(0, r.left).toFixed(0) + 'px'); bd.style.setProperty('--cr', Math.max(0, W - r.left - r.width).toFixed(0) + 'px');
+            // hauteur de l’orbite : en haut et en bas, la pastille doit être entièrement au-dessus / au-dessous de la photo
+            // (c’est là qu’elle change de plan) ; photo inclinée comprise, d’où la marge
+            const ob = bd.querySelector('.ob'), ph2 = vis.querySelector('.h2-photo');
+            if (ob && ph2) bd.style.setProperty('--ry', (ph2.offsetHeight / 2 + ob.offsetHeight * .6 + 38).toFixed(0) + 'px'); };
           edges(); whenVisible(vis, edges, '200px'); }
         // avec la souris : chaque pastille glisse vers le pointeur, à sa profondeur (effet de relief)
         if (!coarse) {

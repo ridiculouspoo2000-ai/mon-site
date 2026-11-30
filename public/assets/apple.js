@@ -239,7 +239,8 @@
       // Téléphone : une carte à la fois (chaque carte s’arrête, puis la suivante arrive), comme sur ordinateur.
       stops = cards.map(c => Math.min(span, c.offsetLeft - cards[0].offsetLeft));
       const vh = vhS = document.documentElement.clientHeight;
-      hs.style.height = wide() ? `${innerHeight + span * 1.1}px` : `${vh + Math.max(1, cards.length - 1) * vh * .85 + vh * .5}px`;
+      // (tablette tactile : deux fois plus de défilement pour le même trajet, les cartes glissent plus posément)
+      hs.style.height = wide() ? `${innerHeight + span * (TOUCH ? 2.3 : 1.1)}px` : `${vh + Math.max(1, cards.length - 1) * vh * .85 + vh * .5}px`;
       // Écrans tactiles (iPhone…) : pas de grande zone figée en plein écran (Safari la fait trembler) ;
       // seule la bande des cartes reste collée sous la barre du haut pendant leur défilement.
       const flow = !wide() && TOUCH;

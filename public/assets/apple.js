@@ -267,6 +267,11 @@
         SNAP_P.forEach((q, i) => { snaps[i].style.top = (pad - vh + flowA + q * D).toFixed(0) + 'px'; });
       }
       root.classList.toggle('hs-snapping', flow);
+      // Tablette tactile (iPad…) : le glissement des cartes est confié au moteur de défilement du navigateur
+      // (animation liée au défilement) au lieu d’être recalculé par le script à chaque image : fluide pendant tout le geste.
+      const wtl = wide() && TOUCH && CSS_TL;
+      hs.classList.toggle('hs-wtl', wtl);
+      if (wtl) { track.style.transform = ''; if (bar) bar.style.transform = ''; hs.style.setProperty('--span', span.toFixed(1) + 'px'); }
     };
     size();
     let hsW = innerWidth; addEventListener('resize', () => { if (wide() || Math.abs(innerWidth - hsW) > 30) { hsW = innerWidth; size(); } });
@@ -293,7 +298,7 @@
       if (!follow) lastT = 0;
     };
     scenes.push(() => {
-      if (!span || hs.classList.contains('hs-tl')) return;
+      if (!span || hs.classList.contains('hs-tl') || hs.classList.contains('hs-wtl')) return;
       let p, x;
       if (hs.classList.contains('hs-flow')) {   // repli (anciens iPhone) : position calculée directement, sans figer la section
         const r = box(hs);

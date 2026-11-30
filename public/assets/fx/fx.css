@@ -582,5 +582,6 @@ html.ap-scenes .h2-badges.in .b-for{transition-delay:.24s}
   }
 }
 @keyframes fa-hs-wide{from{transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.65,0,.35,1)}to{transform:translate3d(calc(var(--span,0px) * -1),0,0)}}
-/* halos du héros de l’accueil : coupés au bord de l’écran à toutes les tailles (le bloc fait toute la largeur) */
-.sc-hero2 .sc-pin>.fx-halos{overflow:hidden}
+/* halos du héros de l’accueil : ils s’étendent jusqu’aux bords de l’écran (largeur utile mesurée par fx.js, sans la barre
+   de défilement) et ne sont coupés que là, pour ne jamais élargir la page */
+.sc-hero2 .sc-pin>.fx-halos{overflow:hidden;left:calc(50% - var(--cw,100vw) / 2);right:auto;width:var(--cw,100vw)}

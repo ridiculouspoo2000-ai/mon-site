@@ -536,11 +536,15 @@ html.ap-scenes .fx-deal-css .fx-in .tk-path i,html.ap-scenes .fx-deal-css .fx-in
 .h2-badge.b-int{left:-9%;top:9%}
 .h2-badge.b-ani{right:-10%;top:44%}
 .h2-badge.b-for{left:-12%;bottom:10%}
-/* légère respiration, chacun à son rythme (le navigateur l’anime seul) */
-.h2-badge>img{animation:h2b-float 6s ease-in-out infinite}
-.h2-badge.b-ani>img{animation-duration:7s;animation-delay:-2s}
-.h2-badge.b-for>img{animation-duration:6.6s;animation-delay:-4s}
-@keyframes h2b-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-4px,0)}}
+/* elles flottent, chacune à son rythme et sur son propre trajet (le navigateur l’anime seul) ;
+   avec la souris, elles suivent aussi le pointeur, plus ou moins selon leur « profondeur » (voir fx.js) */
+.h2-badge{animation:h2b-drift-a 7.5s ease-in-out infinite}
+.h2-badge.b-ani{animation-name:h2b-drift-b;animation-duration:8.6s;animation-delay:-3s}
+.h2-badge.b-for{animation-name:h2b-drift-c;animation-duration:9.4s;animation-delay:-5s}
+@keyframes h2b-drift-a{0%,100%{translate:0 0;rotate:0deg}30%{translate:7px -11px;rotate:-1.6deg}65%{translate:-6px -4px;rotate:1.2deg}}
+@keyframes h2b-drift-b{0%,100%{translate:0 0;rotate:0deg}35%{translate:-9px 8px;rotate:1.4deg}70%{translate:5px -9px;rotate:-1deg}}
+@keyframes h2b-drift-c{0%,100%{translate:0 0;rotate:0deg}40%{translate:8px 7px;rotate:1.5deg}75%{translate:-7px -8px;rotate:-1.3deg}}
+.h2-badge>img{transform:translate3d(var(--px,0px),var(--py,0px),0);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 @media(hover:hover){.h2-badge:hover{transform:translate3d(0,-4px,0) scale(1.03)!important;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 26px 50px -16px rgba(18,48,71,.42),0 2px 6px rgba(18,48,71,.08)}}
 .h2-badge:focus-visible{outline:3px solid #2B5BD7;outline-offset:3px}
 /* entrée : chaque pastille arrive depuis le centre de la photo, l’une après l’autre */
@@ -560,7 +564,7 @@ html.ap-scenes .h2-badges.in .b-for{transition-delay:.28s,.28s,0s}
   .h2-badge.b-ani{right:10px;top:45%}
   .h2-badge.b-for{left:12%;bottom:-16px}
 }
-@media (prefers-reduced-motion:reduce){.h2-badge>img{animation:none}html.ap-scenes .h2-badge{opacity:1;transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.h2-badge{animation:none}html.ap-scenes .h2-badge{opacity:1;transform:none;transition:none}}
 /* « Nos actions » sur tablette tactile : les cartes glissent par une animation liée au défilement, calculée par le navigateur */
 @supports (animation-timeline: view()) and (view-timeline-name: --a){
   @media(min-width:901px){

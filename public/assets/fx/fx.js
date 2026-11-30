@@ -362,6 +362,15 @@
           if (open !== on) { on = open; bd.classList.toggle('in', open); }
         };
         whenVisible(ph, chk, '0px');
+        // avec la souris : chaque pastille glisse vers le pointeur, à sa profondeur (effet de relief)
+        if (!coarse) {
+          const bs = [...bd.querySelectorAll('.h2-badge > img')], depth = [22, 30, 16], vis = bd.parentElement;
+          vis.addEventListener('pointermove', e => {
+            const r = vis.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+            bs.forEach((im, i) => { im.style.setProperty('--px', (x * depth[i]).toFixed(1) + 'px'); im.style.setProperty('--py', (y * depth[i]).toFixed(1) + 'px'); });
+          }, { passive: true });
+          vis.addEventListener('pointerleave', () => bs.forEach(im => { im.style.setProperty('--px', '0px'); im.style.setProperty('--py', '0px'); }));
+        }
         setTimeout(() => { ph.dataset.h2seen = '1'; chk(); }, 2600);   // filet de sécurité : la photo est ouverte à ce moment-là
       }
     }

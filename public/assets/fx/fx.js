@@ -35,7 +35,7 @@
   // Position de défilement lue une fois par image (au début de l’image, quand la page est à jour) : lire window.scrollY
   // après qu’un effet a modifié un style oblige le navigateur à recalculer toute la page, et ce plusieurs fois par image.
   let sy = scrollY, SX = scrollX, syF = -1;
-  addEventListener('scroll', () => { sy = scrollY; SX = scrollX; syF = fno; }, { passive: true });
+  addEventListener('scroll', () => { syF = -1; }, { passive: true });   // (relue à la prochaine image, pas ici : la lire ici forçait un recalcul)
   let fno = 0; const SY = () => { if (syF !== fno) { syF = fno; sy = scrollY; SX = scrollX; } return sy; };
   (function tickF() { fno++; requestAnimationFrame(tickF); })();
   const box = el => {
@@ -362,9 +362,14 @@
           if (open !== on) { on = open; bd.classList.toggle('in', open); }
         };
         whenVisible(ph, chk, '0px');
+        // la zone des satellites s’étend jusqu’aux bords de l’écran (mesurés à chaque changement de mise en page)
+        { const vis = bd.parentElement; let g0 = -1;
+          const edges = () => { if (g0 === gen) return; g0 = gen; const r = box(vis), W = document.documentElement.clientWidth;   // (place dans la page, sans les mouvements en cours)
+            bd.style.setProperty('--cl', Math.max(0, r.left).toFixed(0) + 'px'); bd.style.setProperty('--cr', Math.max(0, W - r.left - r.width).toFixed(0) + 'px'); };
+          edges(); whenVisible(vis, edges, '200px'); }
         // avec la souris : chaque pastille glisse vers le pointeur, à sa profondeur (effet de relief)
         if (!coarse) {
-          const bs = [...bd.querySelectorAll('.h2-badge > img')], depth = [22, 30, 16], vis = bd.parentElement;
+          const bs = [...bd.querySelectorAll('.h2-badge img')], depth = [22, 30, 16], vis = bd.parentElement;
           vis.addEventListener('pointermove', e => {
             const r = vis.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
             bs.forEach((im, i) => { im.style.setProperty('--px', (x * depth[i]).toFixed(1) + 'px'); im.style.setProperty('--py', (y * depth[i]).toFixed(1) + 'px'); });

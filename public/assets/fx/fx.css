@@ -544,12 +544,19 @@ html.ap-scenes .fx-deal-css .fx-in .tk-path i,html.ap-scenes .fx-deal-css .fx-in
   background:rgba(255,255,255,.94);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 18px 40px -14px rgba(18,48,71,.34),0 2px 6px rgba(18,48,71,.08);
   animation:h2o-x var(--T) ease-in-out infinite alternate,h2o-s var(--T) ease-in-out infinite alternate;animation-delay:calc(var(--d,0s) - var(--T) / 2),calc(var(--d,0s) - var(--T) / 2)}
 .h2-badge img{display:block;height:clamp(17px,1.65vw,23px);width:auto;transform:translate3d(var(--px,0px),var(--py,0px),0);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
-/* trois satellites répartis sur l’orbite (un tiers de tour d’écart) */
-.h2-badge.b-int{--d:0s}
-.h2-badge.b-ani{--d:calc(var(--T) * -2 / 3)}
-.h2-badge.b-for{--d:calc(var(--T) * -4 / 3)}
-@keyframes h2o-y{from{translate:0 calc(var(--ry) * -1)}to{translate:0 var(--ry)}}
-@keyframes h2o-x{from{translate:calc(var(--rx) * -1) 0}to{translate:var(--rx) 0}}
+/* trois satellites qui ne tournent pas d’un seul bloc : chacun a sa vitesse, son orbite (plus ou moins large) et son
+   point de départ ; leurs positions relatives changent donc sans cesse, sans jamais se répéter à l’identique.
+   Chacun se balance aussi un peu sur lui-même, à son propre rythme. */
+.h2-badge.b-int{--T:6.6s;--d:0s;--kx:.9;--ky:1}
+.h2-badge.b-ani{--T:8.3s;--d:-3.4s;--kx:1.04;--ky:1.05}
+.h2-badge.b-for{--T:10.4s;--d:-8.1s;--kx:.97;--ky:1.1}
+.h2-badge .ob{--T2:3.4s}
+.h2-badge.b-ani .ob{--T2:4.1s}
+.h2-badge.b-for .ob{--T2:4.9s}
+.h2-badge img{animation:h2o-sway var(--T2,3.4s) ease-in-out infinite alternate}
+@keyframes h2o-sway{from{translate:0 -4px;rotate:-2.2deg}to{translate:0 4px;rotate:2deg}}
+@keyframes h2o-y{from{translate:0 calc(var(--ry) * var(--ky,1) * -1)}to{translate:0 calc(var(--ry) * var(--ky,1))}}
+@keyframes h2o-x{from{translate:calc(var(--rx) * var(--kx,1) * -1) 0}to{translate:calc(var(--rx) * var(--kx,1)) 0}}
 @keyframes h2o-s{from{scale:1.14;opacity:1}to{scale:.74;opacity:.7}}
 @keyframes h2o-z{0%,49%{z-index:4}51%,100%{z-index:1}}
 .h2-badge:hover .ob,.h2-badge:focus-visible .ob{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 26px 50px -16px rgba(18,48,71,.45),0 0 0 2px rgba(43,91,215,.35)}
@@ -568,7 +575,7 @@ html.ap-scenes .h2-badges.in .b-for{transition-delay:.24s}
   .h2-badge img{height:15px}
 }
 @media (prefers-reduced-motion:reduce){
-  .h2-badge,.h2-badge .ob{animation:none}
+  .h2-badge,.h2-badge .ob,.h2-badge img{animation:none}
   .h2-badge.b-int{translate:-30cqw -40cqw}.h2-badge.b-ani{translate:34cqw 0}.h2-badge.b-for{translate:-30cqw 46cqw}
   html.ap-scenes .h2-badge{opacity:1;transform:none;transition:none}
 }

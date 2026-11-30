@@ -342,6 +342,8 @@
 
   /* ---------------------------------------------------------------- 0. Halos des titres dans un calque coupé au bord de l’écran */
   // (dessinés jusqu’ici en pseudo-éléments, ils débordaient de la page sur téléphone et Safari dézoomait tout le site)
+  // largeur utile de l’écran (sans la barre de défilement), pour les calques qui vont d’un bord à l’autre
+  { const cw = () => root.style.setProperty('--cw', document.documentElement.clientWidth + 'px'); cw(); addEventListener('resize', cw, { passive: true }); }
   document.querySelectorAll('.page-intro, .sc-hero2 .sc-pin').forEach(h => {
     const c = document.createElement('div'); c.className = 'fx-halos'; c.setAttribute('aria-hidden', 'true');
     c.append(document.createElement('i'), document.createElement('i')); h.prepend(c); h.classList.add('fx-has-halos');

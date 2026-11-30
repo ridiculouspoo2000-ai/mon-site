@@ -528,19 +528,21 @@ html.ap-scenes .fx-deal-css .fx-in .tk-path::before{transform:scaleX(1)}
 html.ap-scenes .fx-deal-css .fx-in .tk-path i,html.ap-scenes .fx-deal-css .fx-in .tk-route > div:last-child{opacity:1;transform:none}
 @media (hover:none){.ap-glow::before,.ap-glow::after{filter:none}}
 /* ---------- Accueil : les trois secteurs tournent autour de la photo, comme des satellites ----------
-   Chaque pastille suit une ellipse : elle passe derrière la photo en haut (plus petite, plus pâle) et devant elle en bas
-   (plus grande). Deux oscillations décalées d’un quart de tour (gauche-droite et haut-bas) dessinent l’ellipse ;
-   tout est joué par le navigateur lui-même (aucun calcul pendant le défilement). */
+   Chaque pastille suit une orbite vue de biais : à gauche elle est au premier plan (devant la photo, plus grande),
+   à droite elle est au fond (derrière la photo, plus petite, plus pâle). Elle ne change de plan qu’en haut et en bas
+   de l’orbite, quand elle est entièrement au-dessus ou au-dessous de la photo. Deux oscillations décalées d’un quart
+   de tour dessinent l’orbite ; tout est joué par le navigateur lui-même (aucun calcul pendant le défilement). */
 .h2-visual{container-type:inline-size}
+.sc-hero2 .h2-visual::before{display:none}   /* (le halo coloré flou derrière la photo formait un rectangle sur iPhone et iPad) */
 .h2-photo{position:relative;z-index:2}
 /* zone des satellites : élargie jusqu’aux bords de l’écran (mesurés par fx.js) et coupée là, pour que l’orbite
    n’élargisse jamais la page (sans couper quoi que ce soit d’épinglé) */
-.h2-badges{position:absolute;left:calc(var(--cl,0px) * -1);right:calc(var(--cr,0px) * -1);top:-40cqw;bottom:-40cqw;overflow:clip;pointer-events:none;z-index:auto;--rx:52cqw;--ry:62cqw;--T:7s}
+.h2-badges{position:absolute;left:calc(var(--cl,0px) * -1);right:calc(var(--cr,0px) * -1);top:-40cqw;bottom:-40cqw;overflow:clip;pointer-events:none;z-index:auto;--rx:50cqw;--ry:calc(54.8cqw + var(--ph,26px) + 16px);--T:7s;--ph:26px}
 .h2-badge{position:absolute;left:calc(var(--cl,0px) + 50cqw);top:50%;width:0;height:0;pointer-events:auto;text-decoration:none;z-index:4;
-  animation:h2o-y var(--T) ease-in-out infinite alternate,h2o-z var(--T) linear infinite alternate;animation-delay:var(--d,0s),var(--d,0s)}
+  animation:h2o-y var(--T) ease-in-out infinite alternate,h2o-z var(--T) linear infinite alternate;animation-delay:var(--d,0s),calc(var(--d,0s) - var(--T) / 2)}
 .h2-badge .ob{position:absolute;left:0;top:0;display:block;white-space:nowrap;transform:translate(-50%,-50%);padding:13px 18px;border-radius:999px;
   background:rgba(255,255,255,.94);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 18px 40px -14px rgba(18,48,71,.34),0 2px 6px rgba(18,48,71,.08);
-  animation:h2o-x var(--T) ease-in-out infinite alternate,h2o-s var(--T) ease-in-out infinite alternate;animation-delay:calc(var(--d,0s) - var(--T) / 2),var(--d,0s)}
+  animation:h2o-x var(--T) ease-in-out infinite alternate,h2o-s var(--T) ease-in-out infinite alternate;animation-delay:calc(var(--d,0s) - var(--T) / 2),calc(var(--d,0s) - var(--T) / 2)}
 .h2-badge img{display:block;height:clamp(17px,1.65vw,23px);width:auto;transform:translate3d(var(--px,0px),var(--py,0px),0);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 /* trois satellites répartis sur l’orbite (un tiers de tour d’écart) */
 .h2-badge.b-int{--d:0s}
@@ -548,8 +550,8 @@ html.ap-scenes .fx-deal-css .fx-in .tk-path i,html.ap-scenes .fx-deal-css .fx-in
 .h2-badge.b-for{--d:calc(var(--T) * -4 / 3)}
 @keyframes h2o-y{from{translate:0 calc(var(--ry) * -1)}to{translate:0 var(--ry)}}
 @keyframes h2o-x{from{translate:calc(var(--rx) * -1) 0}to{translate:var(--rx) 0}}
-@keyframes h2o-s{from{scale:.8;opacity:.72}to{scale:1.08;opacity:1}}
-@keyframes h2o-z{0%,48%{z-index:1}52%,100%{z-index:4}}
+@keyframes h2o-s{from{scale:1.14;opacity:1}to{scale:.74;opacity:.7}}
+@keyframes h2o-z{0%,49%{z-index:4}51%,100%{z-index:1}}
 .h2-badge:hover .ob,.h2-badge:focus-visible .ob{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 26px 50px -16px rgba(18,48,71,.45),0 0 0 2px rgba(43,91,215,.35)}
 .h2-badge:focus-visible{outline:none}
 /* survol : l’orbite marque une pause, le temps de cliquer */
@@ -559,9 +561,9 @@ html.ap-scenes .h2-badge{opacity:0;transform:scale(.3);transition:opacity .7s ea
 html.ap-scenes .h2-badges.in .h2-badge{opacity:1;transform:none}
 html.ap-scenes .h2-badges.in .b-ani{transition-delay:.12s}
 html.ap-scenes .h2-badges.in .b-for{transition-delay:.24s}
-@media(min-width:901px) and (max-width:1280px){.h2-badges{--rx:48cqw}}
+@media(min-width:901px) and (max-width:1280px){.h2-badges{--rx:46cqw}}
 @media(max-width:900px){
-  .h2-badges{--rx:33cqw;--ry:60cqw}
+  .h2-badges{--rx:36cqw;--ph:19px}
   .h2-badge .ob{padding:9px 13px}
   .h2-badge img{height:15px}
 }

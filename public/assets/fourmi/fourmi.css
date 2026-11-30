@@ -174,3 +174,8 @@ html.ap-reduced .fa-fourmi *{animation:none!important;transition:none!important}
 .fa-siri i{animation-play-state:paused;will-change:auto}
 .fa-fourmi[data-state="think"] .fa-siri{visibility:visible;transition:opacity .45s ease,visibility 0s}
 .fa-fourmi[data-state="think"] .fa-siri i{animation-play-state:running;will-change:transform}
+/* Écrans tactiles (iPad, iPhone) : la bulle et le bouton de Mica restent posés par-dessus la page qui défile ;
+   sans flou d’arrière-plan (recalculé à chaque image du défilement), avec un fond blanc presque opaque à la place */
+@media (hover:none){
+  .fa-bubble,.fa-launch{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(255,255,255,.96)!important}
+}

@@ -527,44 +527,50 @@ html.ap-scenes .fx-deal-css .tk-route > div:last-child{opacity:0;transform:trans
 html.ap-scenes .fx-deal-css .fx-in .tk-path::before{transform:scaleX(1)}
 html.ap-scenes .fx-deal-css .fx-in .tk-path i,html.ap-scenes .fx-deal-css .fx-in .tk-route > div:last-child{opacity:1;transform:none}
 @media (hover:none){.ap-glow::before,.ap-glow::after{filter:none}}
-/* ---------- Accueil : les trois secteurs d’activité se posent autour de la photo quand elle s’ouvre ---------- */
-.h2-badges{position:absolute;inset:0;pointer-events:none;z-index:3}
-.h2-badge{position:absolute;display:block;width:auto;padding:13px 18px;border-radius:999px;pointer-events:auto;
-  background:rgba(255,255,255,.9);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 18px 40px -14px rgba(18,48,71,.34),0 2px 6px rgba(18,48,71,.08);
-  transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease}
-.h2-badge img{display:block;height:clamp(17px,1.65vw,23px);width:auto}
-.h2-badge.b-int{left:-9%;top:9%}
-.h2-badge.b-ani{right:-10%;top:44%}
-.h2-badge.b-for{left:-12%;bottom:10%}
-/* elles flottent, chacune à son rythme et sur son propre trajet (le navigateur l’anime seul) ;
-   avec la souris, elles suivent aussi le pointeur, plus ou moins selon leur « profondeur » (voir fx.js) */
-.h2-badge{animation:h2b-drift-a 7.5s ease-in-out infinite}
-.h2-badge.b-ani{animation-name:h2b-drift-b;animation-duration:8.6s;animation-delay:-3s}
-.h2-badge.b-for{animation-name:h2b-drift-c;animation-duration:9.4s;animation-delay:-5s}
-@keyframes h2b-drift-a{0%,100%{translate:0 0;rotate:0deg}30%{translate:7px -11px;rotate:-1.6deg}65%{translate:-6px -4px;rotate:1.2deg}}
-@keyframes h2b-drift-b{0%,100%{translate:0 0;rotate:0deg}35%{translate:-9px 8px;rotate:1.4deg}70%{translate:5px -9px;rotate:-1deg}}
-@keyframes h2b-drift-c{0%,100%{translate:0 0;rotate:0deg}40%{translate:8px 7px;rotate:1.5deg}75%{translate:-7px -8px;rotate:-1.3deg}}
-.h2-badge>img{transform:translate3d(var(--px,0px),var(--py,0px),0);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
-@media(hover:hover){.h2-badge:hover{transform:translate3d(0,-4px,0) scale(1.03)!important;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 26px 50px -16px rgba(18,48,71,.42),0 2px 6px rgba(18,48,71,.08)}}
-.h2-badge:focus-visible{outline:3px solid #2B5BD7;outline-offset:3px}
-/* entrée : chaque pastille arrive depuis le centre de la photo, l’une après l’autre */
-html.ap-scenes .h2-badge{opacity:0;transform:translate3d(var(--bx,0),var(--by,0),0) scale(.82);
-  transition:opacity .6s ease,transform 1s cubic-bezier(.16,.84,.24,1),box-shadow .5s ease}
-html.ap-scenes .h2-badge.b-int{--bx:60px;--by:50px}
-html.ap-scenes .h2-badge.b-ani{--bx:-60px;--by:0px}
-html.ap-scenes .h2-badge.b-for{--bx:60px;--by:-30px}
+/* ---------- Accueil : les trois secteurs tournent autour de la photo, comme des satellites ----------
+   Chaque pastille suit une ellipse : elle passe derrière la photo en haut (plus petite, plus pâle) et devant elle en bas
+   (plus grande). Deux oscillations décalées d’un quart de tour (gauche-droite et haut-bas) dessinent l’ellipse ;
+   tout est joué par le navigateur lui-même (aucun calcul pendant le défilement). */
+.h2-visual{container-type:inline-size}
+.h2-photo{position:relative;z-index:2}
+/* zone des satellites : élargie jusqu’aux bords de l’écran (mesurés par fx.js) et coupée là, pour que l’orbite
+   n’élargisse jamais la page (sans couper quoi que ce soit d’épinglé) */
+.h2-badges{position:absolute;left:calc(var(--cl,0px) * -1);right:calc(var(--cr,0px) * -1);top:-40cqw;bottom:-40cqw;overflow:clip;pointer-events:none;z-index:auto;--rx:52cqw;--ry:62cqw;--T:7s}
+.h2-badge{position:absolute;left:calc(var(--cl,0px) + 50cqw);top:50%;width:0;height:0;pointer-events:auto;text-decoration:none;z-index:4;
+  animation:h2o-y var(--T) ease-in-out infinite alternate,h2o-z var(--T) linear infinite alternate;animation-delay:var(--d,0s),var(--d,0s)}
+.h2-badge .ob{position:absolute;left:0;top:0;display:block;white-space:nowrap;transform:translate(-50%,-50%);padding:13px 18px;border-radius:999px;
+  background:rgba(255,255,255,.94);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 18px 40px -14px rgba(18,48,71,.34),0 2px 6px rgba(18,48,71,.08);
+  animation:h2o-x var(--T) ease-in-out infinite alternate,h2o-s var(--T) ease-in-out infinite alternate;animation-delay:calc(var(--d,0s) - var(--T) / 2),var(--d,0s)}
+.h2-badge img{display:block;height:clamp(17px,1.65vw,23px);width:auto;transform:translate3d(var(--px,0px),var(--py,0px),0);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+/* trois satellites répartis sur l’orbite (un tiers de tour d’écart) */
+.h2-badge.b-int{--d:0s}
+.h2-badge.b-ani{--d:calc(var(--T) * -2 / 3)}
+.h2-badge.b-for{--d:calc(var(--T) * -4 / 3)}
+@keyframes h2o-y{from{translate:0 calc(var(--ry) * -1)}to{translate:0 var(--ry)}}
+@keyframes h2o-x{from{translate:calc(var(--rx) * -1) 0}to{translate:var(--rx) 0}}
+@keyframes h2o-s{from{scale:.8;opacity:.72}to{scale:1.08;opacity:1}}
+@keyframes h2o-z{0%,48%{z-index:1}52%,100%{z-index:4}}
+.h2-badge:hover .ob,.h2-badge:focus-visible .ob{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 26px 50px -16px rgba(18,48,71,.45),0 0 0 2px rgba(43,91,215,.35)}
+.h2-badge:focus-visible{outline:none}
+/* survol : l’orbite marque une pause, le temps de cliquer */
+@media(hover:hover){.h2-badges:hover .h2-badge,.h2-badges:hover .h2-badge .ob{animation-play-state:paused}}
+/* entrée : les satellites jaillissent du centre de la photo quand elle s’ouvre */
+html.ap-scenes .h2-badge{opacity:0;transform:scale(.3);transition:opacity .7s ease,transform 1.4s cubic-bezier(.16,.84,.24,1)}
 html.ap-scenes .h2-badges.in .h2-badge{opacity:1;transform:none}
-html.ap-scenes .h2-badges.in .b-ani{transition-delay:.14s,.14s,0s}
-html.ap-scenes .h2-badges.in .b-for{transition-delay:.28s,.28s,0s}
-@media(min-width:901px) and (max-width:1280px){.h2-badge.b-ani{right:-3%}.h2-badge.b-int{left:-6%}.h2-badge.b-for{left:-8%}}
+html.ap-scenes .h2-badges.in .b-ani{transition-delay:.12s}
+html.ap-scenes .h2-badges.in .b-for{transition-delay:.24s}
+@media(min-width:901px) and (max-width:1280px){.h2-badges{--rx:48cqw}}
 @media(max-width:900px){
-  .h2-badge{padding:9px 13px}
+  .h2-badges{--rx:33cqw;--ry:60cqw}
+  .h2-badge .ob{padding:9px 13px}
   .h2-badge img{height:15px}
-  .h2-badge.b-int{left:10px;top:6%}
-  .h2-badge.b-ani{right:10px;top:45%}
-  .h2-badge.b-for{left:12%;bottom:-16px}
 }
-@media (prefers-reduced-motion:reduce){.h2-badge{animation:none}html.ap-scenes .h2-badge{opacity:1;transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){
+  .h2-badge,.h2-badge .ob{animation:none}
+  .h2-badge.b-int{translate:-30cqw -40cqw}.h2-badge.b-ani{translate:34cqw 0}.h2-badge.b-for{translate:-30cqw 46cqw}
+  html.ap-scenes .h2-badge{opacity:1;transform:none;transition:none}
+}
+
 /* « Nos actions » sur tablette tactile : les cartes glissent par une animation liée au défilement, calculée par le navigateur */
 @supports (animation-timeline: view()) and (view-timeline-name: --a){
   @media(min-width:901px){
@@ -574,3 +580,5 @@ html.ap-scenes .h2-badges.in .b-for{transition-delay:.28s,.28s,0s}
   }
 }
 @keyframes fa-hs-wide{from{transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.65,0,.35,1)}to{transform:translate3d(calc(var(--span,0px) * -1),0,0)}}
+/* halos du héros de l’accueil : coupés au bord de l’écran à toutes les tailles (le bloc fait toute la largeur) */
+.sc-hero2 .sc-pin>.fx-halos{overflow:hidden}

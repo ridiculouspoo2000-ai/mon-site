@@ -132,29 +132,29 @@
     }
     // même planche à la taille exacte d’affichage des promeneuses : copie pixel pour pixel, sans mise à l’échelle
     const SP1 = [];
+    // Toutes les silhouettes sont rangées dans UNE seule planche (atlas) : le navigateur dessine les ~1 300 fourmis
+    // depuis une seule image au lieu de jongler entre une centaine de petites images (bien plus rapide sur iPad et iPhone).
+    function sheet(scale) {
+      const s = Math.ceil(SS * scale), cell = s + 2, cols = ANG, at = document.createElement('canvas');
+      at.width = cols * cell; at.height = 2 * cell;
+      const g = at.getContext('2d'), out = [];
+      for (let i = 0; i < ANG; i++) {
+        const pair = [];
+        for (let f = 0; f < 2; f++) {
+          const sx = i * cell + 1, sy = f * cell + 1;
+          g.setTransform(scale, 0, 0, scale, sx, sy); g.translate(SS / 2, SS / 2);
+          g.rotate(i / ANG * Math.PI * 2); g.fillStyle = g.strokeStyle = '#142f46';
+          antShape(g, SB, f); pair.push({ c: at, sx, sy, s });
+        }
+        out.push(pair);
+      }
+      return out;
+    }
     function sprites() {
       SPR.length = 0; SP1.length = 0;
-      for (let i = 0; i < ANG; i++) {
-        const pair = [];
-        for (let f = 0; f < 2; f++) {
-          const c = document.createElement('canvas'); c.width = c.height = Math.ceil(SS * dpr);
-          const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.translate(SS / 2, SS / 2);
-          g.rotate(i / ANG * Math.PI * 2); g.fillStyle = g.strokeStyle = '#142f46';
-          antShape(g, SB, f); pair.push(c);
-        }
-        SP1.push(pair);
-      }
-      for (let i = 0; i < ANG; i++) {
-        const pair = [];
-        for (let f = 0; f < 2; f++) {
-          const c = document.createElement('canvas'); c.width = c.height = Math.ceil(SS * dpr * 2);
-          const g = c.getContext('2d'); g.setTransform(dpr * 2, 0, 0, dpr * 2, 0, 0); g.translate(SS / 2, SS / 2);
-          g.rotate(i / ANG * Math.PI * 2); g.fillStyle = g.strokeStyle = '#142f46';
-          antShape(g, SB, f); pair.push(c);
-        }
-        SPR.push(pair);
-      }
+      SP1.push(...sheet(dpr)); SPR.push(...sheet(dpr * 2));
     }
+    const blit = (g, sp, x, y, w, h) => g.drawImage(sp.c, sp.sx, sp.sy, sp.s, sp.s, x, y, w, h);
     let formed = null, maxD = 1, lastMove = 0, shownInPage = false, mask = null;
     // le mot formé, posé dans le canevas de la page (il défile avec le texte)
     function inPage(on) {
@@ -233,7 +233,7 @@
         if (pointer) { const dx = q.tx + q.ox - pointer.x, dy = q.ty + q.oy - pointer.y, dd = dx * dx + dy * dy; if (dd < 4200) { const f = (4200 - dd) / 4200 * 2.4, l = Math.sqrt(dd) || 1; q.ox += dx / l * f; q.oy += dy / l * f; } }
         q.ox *= .9; q.oy *= .9;
         const ai = face(q);
-        g.drawImage(SPR[ai][((t * 7 + q.ph) | 0) & 1], q.tx + q.ox - d / 2, q.ty + q.oy - d / 2, d, d);
+        blit(g, SPR[ai][((t * 7 + q.ph) | 0) & 1], q.tx + q.ox - d / 2, q.ty + q.oy - d / 2, d, d);
       }
       if (!liveGrad) { liveGrad = g.createLinearGradient(W * .1, 0, W * .9, 0); GRAD.forEach((c, i) => liveGrad.addColorStop(i / (GRAD.length - 1), `rgb(${c})`)); }
       g.globalCompositeOperation = 'source-in'; g.fillStyle = liveGrad; g.fillRect(0, 0, W, H);
@@ -295,15 +295,15 @@
           const fr = ((t * 9 + q.ph) | 0) & 1;
           if (x < wx0) wx0 = x; if (x > wx1) wx1 = x; if (y < wy0) wy0 = y; if (y > wy1) wy1 = y;
           if (d < SS + .6) {   // taille de promenade : copie directe, alignée sur les pixels de l’écran
-            const im = SP1[ai][fr], w = im.width;
-            ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, Math.round((x - SS / 2) * dpr), Math.round((y - SS / 2) * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          } else ctx.drawImage(SPR[ai][fr], x - d / 2, y - d / 2, d, d);
+            const sp = SP1[ai][fr], k = sp.s / dpr;   // (pixels de l’écran, sans changer de repère à chaque fourmi)
+            blit(ctx, sp, Math.round((x - SS / 2) * dpr) / dpr, Math.round((y - SS / 2) * dpr) / dpr, k, k);
+          } else blit(ctx, SPR[ai][fr], x - d / 2, y - d / 2, d, d);
           continue;
         }
         // en arrivant dans le mot : la même fourmi (pattes, antennes), sur le calque qui recevra le dégradé
         const ai2 = face(q), d2 = SS * Math.min(sz, grain * .5) / SB;
         lg.globalAlpha = lerp(.34, 1, b / (BUCKETS - 1));
-        lg.drawImage(SPR[ai2][((t * 7 + q.ph) | 0) & 1], x - d2 / 2, y - d2 / 2, d2, d2);
+        blit(lg, SPR[ai2][((t * 7 + q.ph) | 0) & 1], x - d2 / 2, y - d2 / 2, d2, d2);
         if (x < mx0) mx0 = x; if (x > mx1) mx1 = x; if (y < my0) my0 = y; if (y > my1) my1 = y;
       }
       { const M = 14, x0 = Math.max(0, mx0 - M), y0 = Math.max(0, my0 - M), x1 = Math.min(VW, mx1 + M), y1 = Math.min(VH, my1 + M);
@@ -346,6 +346,26 @@
     const c = document.createElement('div'); c.className = 'fx-halos'; c.setAttribute('aria-hidden', 'true');
     c.append(document.createElement('i'), document.createElement('i')); h.prepend(c); h.classList.add('fx-has-halos');
   });
+
+  /* ---------------------------------------------------------------- 0 bis. Les trois secteurs autour de la photo d’accueil */
+  // Ils se posent quand la photo est presque ouverte (elle s’ouvre en cercle au défilement), et repartent si on remonte.
+  {
+    const bd = document.querySelector('.h2-badges'), ph = document.querySelector('.h2-photo');
+    if (bd && ph) {
+      if (reduced) bd.classList.add('in');
+      else {
+        let on = null;
+        const chk = () => {
+          const c = ph.style.clipPath || '', m = /circle\(([\d.]+)%/.exec(c);
+          const open = m ? +m[1] > 55 : (c === '' || c === 'none') && ph.dataset.h2seen === '1';
+          if (m && +m[1] > 1) ph.dataset.h2seen = '1';
+          if (open !== on) { on = open; bd.classList.toggle('in', open); }
+        };
+        whenVisible(ph, chk, '0px');
+        setTimeout(() => { ph.dataset.h2seen = '1'; chk(); }, 2600);   // filet de sécurité : la photo est ouverte à ce moment-là
+      }
+    }
+  }
 
   /* ---------------------------------------------------------------- 1 bis. Vidéo qui s'ouvre jusqu'aux bords de l'écran */
   // La section reste à l'écran : la vidéo part de la largeur du texte, coins arrondis, et s'agrandit jusqu'à remplir

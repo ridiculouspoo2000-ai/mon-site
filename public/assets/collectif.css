@@ -210,3 +210,11 @@ html.ap-motion .cj-ring:not(.ap-in){transform:rotate(-25deg) scale(.9)}
 .cj-more>summary small{color:var(--soft,#6e6e73);font-size:13px}
 .cj-more>summary{margin-left:auto;margin-right:auto}
 .cj-more{border:0!important}
+/* Vidéo de présentation : saison 2026-2027 close — l’image reste visible, la vidéo n’est plus proposée */
+.cj-closed img{display:block;width:100%;height:100%;object-fit:cover}
+.cj-closed::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(11,13,18,.35),rgba(11,13,18,.6));pointer-events:none}
+.cj-closed-msg{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff}
+.cj-closed-k{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+.cj-closed-msg strong{display:block;font-size:clamp(30px,5.4vw,68px);line-height:1.02;letter-spacing:-.03em;font-weight:800;color:#fff!important;-webkit-text-fill-color:#fff;background:none!important;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.cj-closed-p{max-width:34ch;font-size:clamp(15px,1.6vw,19px);line-height:1.45;color:rgba(255,255,255,.88)}
+@media(max-width:760px){.cj-closed-msg{gap:5px;padding:14px}.cj-closed-k{font-size:10px;letter-spacing:.1em}.cj-closed-msg strong{font-size:27px}.cj-closed-p{font-size:12.5px}}

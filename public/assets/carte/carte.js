@@ -4,6 +4,19 @@
 
   // arrivée en cascade : on attend que la photo et les polices soient prêtes (pas d’apparition à moitié chargée)
   root.classList.add('js');
+
+  // toute la carte tient dans l’écran, sans défiler, sur tous les téléphones : on la réduit juste ce qu’il faut
+  var probe = document.createElement('div'); probe.className = 'vh'; document.body.appendChild(probe);
+  var fit = function () {
+    if (!card) return;
+    card.style.zoom = '';
+    var m = getComputedStyle(card.parentNode), avail = probe.offsetHeight - parseFloat(m.paddingTop) - parseFloat(m.paddingBottom) - 6, h = card.offsetHeight;
+    var k = Math.min(1, avail / h);
+    if (k < .999) card.style.zoom = k.toFixed(3);
+  };
+  fit();
+  if (document.fonts) document.fonts.ready.then(fit);
+  var rz = 0; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(fit, 120); });
   var go = function () { if (root.classList.contains('go')) return; requestAnimationFrame(function () { root.classList.add('go'); setTimeout(function () { root.classList.add('live'); }, 1400); }); };
   var img = document.querySelector('.photo img');
   Promise.all([img && img.decode ? img.decode().catch(function () {}) : null, document.fonts ? document.fonts.ready : null]).then(go);

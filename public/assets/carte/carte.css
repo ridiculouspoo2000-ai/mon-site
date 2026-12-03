@@ -20,7 +20,8 @@ body{font-family:"FA Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,s
 @keyframes d2{to{transform:translate3d(-20vmax,-22vmax,0) scale(1.15)}}
 @keyframes d3{to{transform:translate3d(-14vmax,-26vmax,0) scale(.85)}}
 
-main{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px 16px calc(32px + env(safe-area-inset-bottom));perspective:1200px}
+main{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));perspective:1200px}
+.vh{position:fixed;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
 @media(min-width:520px){main{padding:40px 24px 56px}}
 
 /* ---------- la carte : verre blanc, fin liseré dégradé, inclinaison au doigt et à la souris (fx : carte.js) ---------- */
@@ -125,3 +126,7 @@ main{min-height:100svh;display:flex;align-items:center;justify-content:center;pa
   .convoy{left:auto;right:0}
 }
 @media(max-width:380px){.card{padding:22px 18px 18px}.acts{gap:6px}}
+
+/* écrans peu hauts : on resserre les espaces avant de réduire la carte (carte.js fait le reste pour tout faire tenir) */
+@media (max-height:820px){.card{padding:20px 20px 16px}.logo{margin-bottom:14px}.photo{width:118px;height:118px;margin-bottom:12px}
+  .domains{margin-top:12px}.tag{margin-top:12px}.save{margin-top:14px;padding:14px 18px}.trail{margin-top:8px}}

@@ -1,0 +1,12 @@
+BEGIN:VCARD
+VERSION:3.0
+N:TEKER;Baris;;;
+FN:Baris TEKER
+ORG:Fourmi’Action
+TITLE:Responsable régional formation et jeunesse
+TEL;TYPE=CELL,VOICE:+33 6 98 43 91 64
+EMAIL;TYPE=INTERNET,WORK:fourmi.action@gmail.com
+URL:https://fourmiaction.fr
+NOTE:Fourmi’Action\, association d’éducation populaire : Formation BAFA\, Animation\, Interventions. Orléans\, Centre-Val de Loire. Carte : https://fourmiaction.fr/carte
+PHOTO;VALUE=URI:https://fourmiaction.fr/assets/carte/baris-teker.jpg
+END:VCARD

@@ -50,3 +50,7 @@
 
 /fourmiaction-vss/jeu-test.html
   X-Robots-Tag: noindex, nofollow
+
+/assets/carte/*.vcf
+  Content-Type: text/vcard; charset=utf-8
+  Content-Disposition: attachment; filename="Baris-TEKER-FourmiAction.vcf"

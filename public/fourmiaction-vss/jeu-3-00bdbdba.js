@@ -701,6 +701,10 @@
     envelope(u) {
       if (this.env.has(u)) return this.env.get(u);
       const slot = { a: null }; this.env.set(u, slot);
+      // Téléphones et tablettes : on ne décode pas les voix. Sur iPhone, Safari garde en mémoire chaque réplique décodée
+      // (plusieurs Mo pour une longue réplique de Nour) : après cinq ou six répliques, la page plantait et revenait à
+      // l'accueil. La bouche suit alors un mouvement de parole naturel le temps de la voix, sans analyse du son.
+      if (Rast.on || /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ""))) return slot;
       try {
         const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C) return slot;
         // un seul décodeur audio pour toute la partie, une réplique à la fois : sur iPhone, Safari limite le nombre de
@@ -2852,7 +2856,19 @@
     panel.appendChild(lines);
     let i = 0;
     const nb = btn("Continuer", () => step());
+    // reprise : si la page s'est rechargée au milieu du récit, on revient à la réplique où l'on en était (les précédentes
+    // restent affichées, sans être redites)
+    const resume = st.sl && st.sl.id === sc.id ? Math.min(sc.lines.length, st.sl.i | 0) : 0;
+    const quiet = (L) => {
+      const nm = L.who ? (L.who === "player" ? (st.name || "Vous") : NAMES[L.who]) : null;
+      const row = el("div", { class: "line vdone " + (L.who ? "said" : "narr") });
+      if (L.who) row.innerHTML = `<div class="mini">${faceOf(L.who, L.mood)}</div><div class="bub"><b>${esc(nm)}</b><p>${esc(L.t)}</p></div>`;
+      else row.innerHTML = `<p>${esc(L.t)}</p>`;
+      lines.appendChild(row);
+      if (L.reveal) { st.rev = st.rev || {}; st.rev[L.reveal] = 1; }
+    };
     const add = (L) => {
+      st.sl = { id: sc.id, i }; save();
       const nm = L.who ? (L.who === "player" ? (st.name || "Vous") : NAMES[L.who]) : null;
       const row = el("div", { class: "line " + (L.who ? "said" : "narr") });
       if (L.who) row.innerHTML = `<div class="mini">${faceOf(L.who, L.mood)}</div><div class="bub"><b>${esc(nm)}</b><p>${words(L.t)}</p></div>`;
@@ -2880,8 +2896,9 @@
     function step(auto) {
       if (!auto) Snd.click();
       if (i < sc.lines.length) { add(sc.lines[i++]); if (i === sc.lines.length) nb.textContent = "Suivant"; }
-      else next();
+      else { st.sl = null; save(); next(); }
     }
+    if (resume > 1) { while (i < resume - 1) quiet(sc.lines[i++]); if (st.rev) { hud(true); dayclock(sc); } }
     add(sc.lines[i++]);
     if (i === sc.lines.length) nb.textContent = "Suivant";
     panel.appendChild(nb);

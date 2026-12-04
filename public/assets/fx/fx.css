@@ -552,9 +552,9 @@ html.ap-scenes .fx-deal-css .fx-in .tk-path i,html.ap-scenes .fx-deal-css .fx-in
    la photo d’un côté de son orbite, derrière de l’autre, et ne change de plan qu’aux deux bouts de l’orbite, entièrement
    au-dessus ou au-dessous de la photo (d’où une orbite un peu plus haute quand elle est inclinée). */
 .h2-badge{--dx:calc(var(--d,0s) - var(--T) / 2)}
-.h2-badge.b-int{--T:6.8s;--d:0s;--tilt:24deg;--kx:.9;--ky:1.2}
-.h2-badge.b-ani{--T:8.7s;--d:-2.9s;--tilt:-32deg;--kx:1.02;--ky:1.38;--dx:calc(var(--d) + var(--T) / 2)}
-.h2-badge.b-for{--T:11.2s;--d:-7.4s;--tilt:-6deg;--kx:1.1;--ky:1.03}
+.h2-badge.b-int{--T:5.2s;--d:0s;--tilt:24deg;--kx:.9;--ky:1.2}
+.h2-badge.b-ani{--T:6.6s;--d:-2.2s;--tilt:-32deg;--kx:1.02;--ky:1.38;--dx:calc(var(--d) + var(--T) / 2)}
+.h2-badge.b-for{--T:8.5s;--d:-5.6s;--tilt:-6deg;--kx:1.1;--ky:1.03}
 .h2-badge.b-ani .ob{--T2:4.1s}
 .h2-badge.b-for .ob{--T2:4.9s}
 .h2-badge img{animation:h2o-sway var(--T2,3.4s) ease-in-out infinite alternate}
@@ -566,7 +566,7 @@ html.ap-scenes .fx-deal-css .fx-in .tk-path i,html.ap-scenes .fx-deal-css .fx-in
 .h2-badge:hover .ob,.h2-badge:focus-visible .ob{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 26px 50px -16px rgba(18,48,71,.45),0 0 0 2px rgba(43,91,215,.35)}
 .h2-badge:focus-visible{outline:none}
 /* survol : l’orbite marque une pause, le temps de cliquer */
-@media(hover:hover){.h2-badges:hover .h2-badge,.h2-badges:hover .h2-badge .oy,.h2-badges:hover .h2-badge .ob{animation-play-state:paused}}
+@media(hover:hover){.h2-badge:hover,.h2-badge:hover .oy,.h2-badge:hover .ob,.h2-badge:hover img{animation-play-state:paused}}
 /* entrée : les satellites jaillissent du centre de la photo quand elle s’ouvre */
 html.ap-scenes .h2-badge{opacity:0;transform:scale(.3);transition:opacity .7s ease,transform 1.4s cubic-bezier(.16,.84,.24,1)}
 html.ap-scenes .h2-badges.in .h2-badge{opacity:1;transform:none}

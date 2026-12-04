@@ -1,0 +1,44 @@
+/* Accueil : les trois métiers (Formation, Animation, Interventions) à la place des deux boutons du haut.
+   Cartes de verre blanc, entrée en cascade et reflet, à la Apple ; animations jouées par le navigateur seul. */
+.sc-hero2 .hx-wrap{display:block}
+.sc-hero2 .hx-cards{display:grid;grid-template-columns:1fr;gap:10px;max-width:520px;margin-top:4px}
+.hx-card{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:14px;row-gap:6px;align-items:center;
+  padding:13px 16px 13px 20px;border-radius:20px;text-decoration:none;color:#33445a;
+  background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 18px 40px -26px rgba(21,42,68,.45),0 1px 0 rgba(21,42,68,.04);
+  transition:transform .5s cubic-bezier(.34,1.56,.64,1),box-shadow .4s ease}
+.hx-card img{grid-column:1;height:15px;width:auto;justify-self:start}
+.hx-card span{grid-column:1;font-size:15px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-card i{grid-column:2;grid-row:1 / span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;
+  background:var(--c);color:#fff;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.hx-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c);opacity:.85}
+.hx-card::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;pointer-events:none;
+  background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));transform:skewX(-18deg)}
+.c-for{--c:#1f4f8f}.c-ani{--c:#c4622b}.c-int{--c:#1d7a62}
+@media (hover:hover){.hx-card:hover{transform:translate3d(6px,0,0);box-shadow:0 26px 48px -26px rgba(21,42,68,.5)}.hx-card:hover i{transform:translateX(3px) scale(1.06)}}
+.hx-card:active{transform:scale(.98)}
+@media (max-width:760px){.hx-card{padding:11px 14px 11px 18px;border-radius:18px;row-gap:4px}.hx-card span{font-size:14px}.hx-card img{height:13px}.hx-card i{width:30px;height:30px;font-size:15px}.sc-hero2 .hx-wrap{display:block}
+.sc-hero2 .hx-cards{gap:8px}}
+
+@media (prefers-reduced-motion:no-preference){
+  .hx-card{animation:hxCard 1s cubic-bezier(.34,1.4,.64,1) both;animation-delay:calc(.7s + var(--i) * .12s)}
+  .hx-card::after{animation:hxSheen 1.3s ease calc(1.6s + var(--i) * .15s) both}
+  /* avec la scène d’accueil : les cartes arrivent juste après la phrase, à la place des anciens boutons */
+  /* ordinateur : le bloc apparaît en défilant comme les anciens boutons (fx.js), sans animation propre */
+  html.ap-scenes .sc-hero2:not(.h2-go) .hx-card,html.ap-scenes .sc-hero2:not(.h2-go) .hx-card::after{animation:none}
+  html.ap-scenes .sc-hero2.h2-go .hx-card{animation-delay:calc(1.3s + var(--i) * .12s)}
+  html.ap-scenes .sc-hero2.h2-go .hx-card::after{animation-delay:calc(2.2s + var(--i) * .15s)}
+}
+@keyframes hxCard{from{opacity:0;transform:translate3d(0,30px,0) scale(.94)}to{opacity:1;transform:none}}
+@keyframes hxSheen{from{left:-60%}to{left:130%}}
+
+/* ordinateur et tablette : les trois cartes côte à côte, aussi compactes que les anciens boutons (le titre garde sa place) */
+@media (min-width:761px){
+  .sc-hero2 .hx-cards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:600px;gap:10px}
+  .hx-card{grid-template-columns:1fr;grid-template-rows:auto auto;padding:11px 34px 11px 16px;border-radius:16px;row-gap:5px}
+  .hx-card img{height:12px}
+  .hx-card span{font-size:13px;line-height:1.3;white-space:normal}
+  .hx-card i{position:absolute;right:9px;top:50%;margin-top:-10px;width:20px;height:20px;font-size:11px}
+}
+/* téléphone : plus d’étiquettes autour de la photo, les cartes suffisent */
+@media (max-width:760px){.sc-hero2 .h2-badges{display:none}}

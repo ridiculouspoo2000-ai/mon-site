@@ -438,6 +438,25 @@
   st = fresh();
   st.settings = { sound: true, voice: true, calm: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+  // Journal de plantage : où en était la partie (écran, réplique, durée, voix, nombre de personnages). Si la page se
+  // recharge sans avoir été fermée (Safari l'a tuée, faute de mémoire), l'accueil du jeu l'affiche : on sait enfin où.
+  const Diag = {
+    k: "hh-diag", t0: performance.now(), cur: {},
+    mark(o) {
+      try {
+        Object.assign(this.cur, o || {});
+        const W = typeof World !== "undefined" ? World : null;
+        const d = Object.assign({}, this.cur, { up: Math.round((performance.now() - this.t0) / 1000), at: Date.now(), live: document.visibilityState === "visible" ? 1 : 0,
+          v: !!(st.settings && st.settings.voice), so: !!(st.settings && st.settings.sound), n: document.getElementsByTagName("*").length,
+          a: document.querySelectorAll("#world .actor, #world .walker").length, z: W && W.cv ? +W.cv.z.toFixed(1) : 0 });
+        localStorage.setItem(this.k, JSON.stringify(d));
+      } catch (e) { }
+    },
+    prev: (() => { try { const d = JSON.parse(localStorage.getItem("hh-diag") || "null"); return d && d.live && Date.now() - d.at < 3600e3 ? d : null; } catch (e) { return null; } })(),
+  };
+  addEventListener("pagehide", () => { try { const d = JSON.parse(localStorage.getItem(Diag.k) || "{}"); d.live = 0; localStorage.setItem(Diag.k, JSON.stringify(d)); } catch (e) { } });
+  document.addEventListener("visibilitychange", () => Diag.mark());
+  setInterval(() => { if (document.visibilityState === "visible") Diag.mark(); }, 4000);
   function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 1) return s; } catch (e) { } return null; }
   const saved = load();
   if (saved) st.settings = saved.settings || st.settings;
@@ -1073,6 +1092,7 @@
     while (SCREENS[i] && ((SCREENS[i].nuitee && !st.nuitee) || SCREENS[i].inRoam || kidSkip(SCREENS[i]) || (SCREENS[i].id === "temoin" && st.flags && st.flags.noTemoin)) && i > 0 && i < SCREENS.length - 1) i += dir < 0 ? -1 : 1;   // Sacha : on a choisi de transmettre sans aller le voir   // les scènes d’une promenade se vivent dans la promenade
     st.idx = i;
     save();
+    Diag.mark({ s: SCREENS[i] && SCREENS[i].id, l: 0 });
     render(dir);
   }
   const next = () => { Snd.click(); go(st.idx + 1, 1); };
@@ -2868,7 +2888,7 @@
       if (L.reveal) { st.rev = st.rev || {}; st.rev[L.reveal] = 1; }
     };
     const add = (L) => {
-      st.sl = { id: sc.id, i }; save();
+      st.sl = { id: sc.id, i }; save(); Diag.mark({ s: sc.id, l: i });
       const nm = L.who ? (L.who === "player" ? (st.name || "Vous") : NAMES[L.who]) : null;
       const row = el("div", { class: "line " + (L.who ? "said" : "narr") });
       if (L.who) row.innerHTML = `<div class="mini">${faceOf(L.who, L.mood)}</div><div class="bub"><b>${esc(nm)}</b><p>${words(L.t)}</p></div>`;
@@ -2881,11 +2901,11 @@
       if (L.zoom && World.cam && World.cv && !calm()) {
         const pos = (w) => { const a = World.cam.querySelector(`.actor[data-who="${w}"]`); if (!a || !a.style.left) return null; return [parseFloat(a.style.left) / 100, parseFloat(a.style.top) / 100 - .012]; };
         const P = [L.who, "you"].map(pos).filter(Boolean);
-        if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, Math.min(4.6, World.cv.z * 1.4), 1800); }
+        if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, Math.min(Rast.on ? 3 : 4.6, World.cv.z * 1.4), 1800); }
       }
       // une scène à regarder en direct sur le plan : le récit se fait discret pendant que la vie se déroule
       document.body.classList.toggle("watch", !!L.live);
-      if (L.live === "portail" && typeof families === "function") families("morning");
+      if (L.live === "portail" && typeof families === "function" && !(Rast.on && World.cam && World.cam.querySelector(".wacts .walker, .wacts .actor"))) families("morning");
       // un échange vif : la réplique suivante s'enchaîne d'elle-même, sans attendre un clic
       if (L.chain) { const my = i; const go2 = () => { if (i === my && n.isConnected) step(true); };
         if (Voice.ok && Voice.ready && st.settings.voice) document.addEventListener("voice-idle", () => setTimeout(go2, 150), { once: true });
@@ -6222,7 +6242,8 @@
     };
     timers.push(setTimeout(nextCar, 500));
     // à pied, en parallèle, chacun à son heure
-    FAMS.filter((F) => F.foot).forEach((F, k) => timers.push(setTimeout(() => { if (alive()) start(F, FAMS.indexOf(F), F.foot, null); }, 2200 + k * 2700)));
+    // téléphone et tablette : moitié moins de monde à pied (chaque personnage animé coûte cher en mémoire sur iPhone)
+    FAMS.filter((F) => F.foot).filter((F, k) => !Rast.on || k % 2 === 0).forEach((F, k) => timers.push(setTimeout(() => { if (alive()) start(F, FAMS.indexOf(F), F.foot, null); }, 2200 + k * (Rast.on ? 4200 : 2700))));
     Life.agents.push({ t: 0, clear: () => timers.forEach(clearTimeout) });
   }
 
@@ -6828,7 +6849,7 @@
 
       <div class="hbtns"></div>
       <p class="small warn">Situations fictives, sans aucune violence montrée. Si ce sujet vous touche : 119 (moins de 18 ans), 3919 ou 116 006.</p>
-      <p class="small lic">Jeu gratuit offert par Fourmi’Action · © 2026</p></div>
+      <p class="small lic">Jeu gratuit offert par Fourmi’Action · © 2026</p>${Diag.prev ? `<p class="small diag" style="opacity:.75">La partie précédente s’est interrompue : écran « ${esc(String(Diag.prev.s || "?"))} », réplique ${Diag.prev.l | 0}, après ${Math.floor((Diag.prev.up | 0) / 60)} min ${(Diag.prev.up | 0) % 60} s · voix ${Diag.prev.v ? "oui" : "non"}, son ${Diag.prev.so ? "oui" : "non"} · ${Diag.prev.a | 0} personnages · ${Diag.prev.n | 0} éléments · zoom ${Diag.prev.z || 0}</p>` : ""}</div>
 `;
     const hb = n.querySelector(".hbtns");
     // Musique et voix : toujours lancées au début d’une partie (pas de choix sur l’accueil ; on peut les couper en jeu)

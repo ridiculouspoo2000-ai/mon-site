@@ -32,10 +32,10 @@ main{min-height:100svh;display:flex;align-items:center;justify-content:center;pa
 .glare.on{opacity:1}
 .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;mix-blend-mode:soft-light;opacity:0;
   background:radial-gradient(60% 45% at var(--gx,50%) var(--gy,20%),rgba(255,255,255,.95),rgba(255,255,255,0) 70%);transition:opacity .6s ease}
-.logo{display:block;width:min(230px,70%);height:auto;margin:2px auto 20px}
-.photo{position:relative;width:136px;height:136px;margin:0 auto 18px;border-radius:50%;padding:4px;isolation:isolate}
+.logo{display:block;width:min(300px,88%);height:auto;margin:2px auto 0}
+.photo{position:relative;width:136px;height:136px;margin:0 auto 27px;border-radius:50%;padding:4px;isolation:isolate}
 .photo::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,#2b5bd7,#7a54c9,#c4622b,#1d7a62,#2b5bd7);animation:spin 9s linear infinite}
-.photo::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid rgba(43,91,215,.22);opacity:0;pointer-events:none}
+.photo::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(43,91,215,.22);opacity:0;pointer-events:none}
 @keyframes spin{to{transform:rotate(1turn)}}
 .photo img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;border:4px solid #fff}
 .name{font-family:"FA Display","FA Inter",sans-serif;font-weight:800;font-size:clamp(30px,8.6vw,36px);letter-spacing:-.03em;line-height:1.05;margin:0;color:var(--ink)}
@@ -50,7 +50,7 @@ main{min-height:100svh;display:flex;align-items:center;justify-content:center;pa
 .domains img{display:block;height:14px;width:auto;animation:bob 4.6s ease-in-out infinite alternate}
 .domains li:nth-child(2) img{animation-duration:5.4s;animation-delay:-1.8s}.domains li:nth-child(3) img{animation-duration:6.1s;animation-delay:-3.2s}
 @keyframes bob{from{transform:translate3d(0,-1.5px,0)}to{transform:translate3d(0,1.5px,0)}}
-.tag{margin:18px 0 0;font-family:"FA Display","FA Inter",sans-serif;font-weight:700;font-size:18px;color:var(--ink)}
+.tag{margin:8px 0 28px;font-size:16px!important;font-family:"FA Display","FA Inter",sans-serif;font-weight:700;font-size:18px;color:var(--ink)}
 .save{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:22px 0 0;padding:16px 20px;border:0;border-radius:18px;
   background:var(--ink);color:#fff;font:600 16.5px/1 "FA Inter",sans-serif;text-decoration:none;cursor:pointer;
   box-shadow:0 14px 30px -14px rgba(21,42,68,.6);transition:transform .35s var(--spring),box-shadow .25s ease}
@@ -75,12 +75,12 @@ main{min-height:100svh;display:flex;align-items:center;justify-content:center;pa
 .foot a{color:var(--navy);font-weight:600;text-decoration:none}
 
 /* ---------- les fourmis : elles marchent vraiment (pattes en trépied, pied posé au sol pendant l’appui) ---------- */
-.trail{position:relative;height:50px;margin:16px -6px 0;overflow:hidden;container-type:inline-size;
-  background:url(chemin.webp) repeat-x left 0 bottom -3px/auto 34px}
-.convoy{position:absolute;left:0;bottom:1px;width:150px;animation:walk 14.5s linear infinite;will-change:transform}
-.convoy .leaf{position:absolute;left:0;top:0;width:150px;height:auto;transform-origin:50% 100%;animation:carry .5s ease-in-out infinite alternate}
-.convoy .ants{display:block;width:146px;height:auto;margin:3px 0 0 2px;overflow:visible}
-@keyframes walk{from{transform:translate3d(-150px,0,0)}to{transform:translate3d(100cqw,0,0)}}
+.trail{position:relative;height:34px;margin:12px -6px 0;opacity:.72;overflow:hidden;container-type:inline-size;
+  background:url(chemin.webp) repeat-x left 0 bottom -2px/auto 24px}
+.convoy{position:absolute;left:0;bottom:1px;width:120px;height:26px;animation:walk 22s linear infinite;will-change:transform}
+.convoy .leaf{position:absolute;left:0;top:0;width:120px;z-index:1;height:auto;transform-origin:50% 100%;animation:carry .5s ease-in-out infinite alternate}
+.convoy .ants{position:absolute;left:26px;top:.5px;display:block;width:70px;height:auto;overflow:visible}
+@keyframes walk{from{transform:translate3d(-120px,0,0)}to{transform:translate3d(100cqw,0,0)}}
 @keyframes carry{from{transform:translate3d(0,0,0) rotate(-.5deg)}to{transform:translate3d(0,-.8px,0) rotate(.5deg)}}
 .ants .la{animation:stepA .5s linear infinite}
 .ants .lb{animation:stepB .5s linear infinite}
@@ -120,7 +120,7 @@ main{min-height:100svh;display:flex;align-items:center;justify-content:center;pa
   html.js.go .domains li{opacity:1;transform:none;transition:opacity .5s ease,transform .8s var(--spring);transition-delay:calc(1.3s + var(--i) * .12s)}
 }
 @property --f{syntax:"<percentage>";inherits:true;initial-value:100%}
-@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(1.25);opacity:0}}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(1.12);opacity:0}}
 @media (prefers-reduced-motion:reduce){
   .bg i,.photo::before,.domains img,.save::after,.convoy,.convoy .leaf,.ants *{animation:none!important}
   .convoy{left:auto;right:0}
@@ -128,5 +128,5 @@ main{min-height:100svh;display:flex;align-items:center;justify-content:center;pa
 @media(max-width:380px){.card{padding:22px 18px 18px}.acts{gap:6px}}
 
 /* écrans peu hauts : on resserre les espaces avant de réduire la carte (carte.js fait le reste pour tout faire tenir) */
-@media (max-height:820px){.card{padding:20px 20px 16px}.logo{margin-bottom:14px}.photo{width:118px;height:118px;margin-bottom:12px}
-  .domains{margin-top:12px}.tag{margin-top:12px}.save{margin-top:14px;padding:14px 18px}.trail{margin-top:8px}}
+@media (max-height:820px){.card{padding:20px 20px 16px}.logo{margin-bottom:14px}.photo{width:118px;height:118px;margin-bottom:22px}
+  .tag{margin-bottom:23px}.save{margin-top:14px;padding:14px 18px}.trail{margin-top:8px}}

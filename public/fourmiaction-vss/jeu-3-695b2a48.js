@@ -2907,7 +2907,7 @@
       if (L.zoom && World.cam && World.cv && !calm()) {
         const pos = (w) => { const a = World.cam.querySelector(`.actor[data-who="${w}"]`); if (!a || !a.style.left) return null; return [parseFloat(a.style.left) / 100, parseFloat(a.style.top) / 100 - .012]; };
         const P = [L.who, "you"].map(pos).filter(Boolean);
-        if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, LITE ? World.cv.z : Math.min(Rast.on ? 3 : 4.6, World.cv.z * 1.4), 1800);   // téléphone : on recadre sans zoomer davantage }
+        if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, LITE ? World.cv.z : Math.min(Rast.on ? 3 : 4.6, World.cv.z * 1.4), 1800);   /* téléphone : on recadre sans zoomer davantage */ }
       }
       // une scène à regarder en direct sur le plan : le récit se fait discret pendant que la vie se déroule
       document.body.classList.toggle("watch", !!L.live);

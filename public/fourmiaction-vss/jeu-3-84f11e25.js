@@ -436,6 +436,12 @@
   const fresh = () => ({ rev: {}, v: 1, idx: 0, name: "", av: 0, res: {}, flags: {}, dB: {}, dA: {}, carnet: [], build: null, later: {}, trust: {}, stars: {}, nuitee: false, done: false, settings: st ? st.settings : { sound: true, calm: false, voice: true }, tut: {} });
   let st = null;
   st = fresh();
+  // Version allégée pour téléphone (écran tactile de moins de 600 px de côté) : pas de familles ni de voitures en
+  // mouvement, pas d'herbes animées, pas de redessin haute définition du plan à chaque mouvement de caméra, plan
+  // dessiné un peu moins grand. Sur iPhone, l'ensemble saturait la mémoire et Safari rechargeait la page.
+  // Tablettes et ordinateurs : version complète, inchangée.
+  const LITE = (() => { try { return (matchMedia("(hover: none) and (pointer: coarse)").matches || /iP(hone|od)/.test(navigator.userAgent)) && Math.min(screen.width, screen.height) <= 600; } catch (e) { return false; } })();
+  if (LITE) document.documentElement.classList.add("lite");
   st.settings = { sound: true, voice: true, calm: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
   // Journal de plantage : où en était la partie (écran, réplique, durée, voix, nombre de personnages). Si la page se
@@ -1451,7 +1457,7 @@
     load(img, u, w) {
       if (!u) return Promise.resolve();
       if (!this.on) { img.src = u; return img.decode ? img.decode().catch(() => { }) : Promise.resolve(); }
-      return this.url(u, Math.min(2800, w)).then((r) => { img.src = r; return img.decode ? img.decode().catch(() => { }) : null; });
+      return this.url(u, Math.min(LITE ? 2200 : 2800, w)).then((r) => { img.src = r; return img.decode ? img.decode().catch(() => { }) : null; });
     },
   };
   const LIT = { golden: 1, evening: 2, night: 2 };
@@ -1966,7 +1972,7 @@
     // devient flou. Une fois la caméra posée, on redessine la seule partie visible, à la vraie résolution de l'écran, dans un
     // calque juste au-dessus du plan (les personnages et le décor animé restent par-dessus).
     hires() {
-      const cam = this.cam; if (!cam || !this.cv || !this.el.classList.contains("on")) return;
+      const cam = this.cam; if (LITE || !cam || !this.cv || !this.el.classList.contains("on")) return;
       const old = cam.querySelector(".dio-hires");
       const base = cam.querySelector(".wcam>.dio-img:not(.lit-ov)"); if (!base || !base.complete || !base.naturalWidth) return;
       { const need = cam.getBoundingClientRect().width * Math.min(2, window.devicePixelRatio || 1);   // le plan est-il agrandi au-delà de sa finesse ?
@@ -2242,7 +2248,7 @@
       setTimeout(tick, 1800);
     },
     // largeur (en pixels) des versions matricielles : le plan entier, et le toit d'un bâtiment (vu de plus près)
-    rw() { return Math.min(2800, Math.round(((this.cam && this.cam.offsetWidth) || 1100) * 2.4)); },
+    rw() { return Math.min(LITE ? 2200 : 2800, Math.round(((this.cam && this.cam.offsetWidth) || 1100) * 2.4)); },
     lw(G) { const L = A.dio.lids && A.dio.lids[G]; return Math.min(2048, Math.round(((this.cam && this.cam.offsetWidth) || 1100) * ((L && L.w) || 40) / 100 * 4)); },
     // lève le toit du bâtiment de la salle « room » ; room = null : on referme
     roof(room, S) {
@@ -5969,11 +5975,19 @@
     }
     return `polygon(0% 0%, 100% 0%, ${pts.reverse().map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(", ")})`;
   }
+  let lastOcc = 0, occSig = "";
   function frame(t) {
     requestAnimationFrame(frame);
     // à chaque image : la découpe suit exactement la personne (sinon elle « tremble » d'une image à l'autre)
-    { const W0 = document.getElementById("world"); if (W0 && W0.classList.contains("on") && !W0.classList.contains("inside")) occlude(W0); document.querySelectorAll(".map.dio.tourlive").forEach(occlude); }
-    if (t - last < 220) return; last = t;
+    // téléphone (version allégée) : seulement quand quelqu'un a bougé, et au plus 12 fois par seconde
+    let doOcc = true;
+    if (LITE) {
+      if (t - lastOcc < 80) doOcc = false;
+      else { const W1 = document.getElementById("world"), sig = W1 ? [...W1.querySelectorAll(".wacts .walker, .wacts .actor")].map((a) => { const w = a._w || a._ow; return w ? (w.x.toFixed(2) + "," + w.y.toFixed(2)) : "-"; }).join(";") + (W1.querySelector(".wcam") || {}).style?.transform : "";
+        if (sig === occSig) doOcc = false; else { occSig = sig; lastOcc = t; } }
+    }
+    if (doOcc) { const W0 = document.getElementById("world"); if (W0 && W0.classList.contains("on") && !W0.classList.contains("inside")) occlude(W0); document.querySelectorAll(".map.dio.tourlive").forEach(occlude); }
+    if (t - last < (LITE ? 500 : 220)) return; last = t;
     // le plan vivant, et aussi la carte de la visite (Nour et vous y marchez)
     const W0 = document.getElementById("world"), roots = [];
     if (W0 && W0.classList.contains("on")) roots.push(W0);
@@ -6186,7 +6200,7 @@
     { pa: "pa8", kids: ["k14", "k15"], foot: [35.6, 29.8], stop: [28.6, 24.6], run: [[23.6, 24.8], [18.6, 25.2], [8.4, 24.6]], g: "wave" },
   ];
   function families(mode, staff = "nour") {
-    if (!World.el || !A.dio || reduce()) return;
+    if (LITE || !World.el || !A.dio || reduce()) return;   // téléphone : l'accueil reste calme, sans foule animée
     const acts = World.cam.querySelector(".wacts"), DOOR = [33.0, 26.0], OUT0 = [31.4, 23.4], GATE0 = [29.0, 23.4], IN0 = [26.2, 23.9], GATE = GATE0;
     // à pied : on longe le trottoir puis le bord du parking (hors de la voie des voitures et des places)
     const SIDE = [[30.8, 29.8], [30.8, 24.4]];

@@ -2907,7 +2907,7 @@
       if (L.zoom && World.cam && World.cv && !calm()) {
         const pos = (w) => { const a = World.cam.querySelector(`.actor[data-who="${w}"]`); if (!a || !a.style.left) return null; return [parseFloat(a.style.left) / 100, parseFloat(a.style.top) / 100 - .012]; };
         const P = [L.who, "you"].map(pos).filter(Boolean);
-        if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, Math.min(Rast.on ? 3 : 4.6, World.cv.z * 1.4), 1800); }
+        if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, LITE ? World.cv.z : Math.min(Rast.on ? 3 : 4.6, World.cv.z * 1.4), 1800);   // téléphone : on recadre sans zoomer davantage }
       }
       // une scène à regarder en direct sur le plan : le récit se fait discret pendant que la vie se déroule
       document.body.classList.toggle("watch", !!L.live);
@@ -4200,9 +4200,16 @@
       field.classList.add("done"); end.hidden = false; outP.innerHTML = words(ECHOES.outro);
       requestAnimationFrame(() => end.classList.add("on"));
       say(ECHOES.outro);
-      { const eb = btn("Entrer aux Hautes Herbes", finish); if (voiceOn && !calm()) { eb.dataset.vl = eb.innerHTML; eb.classList.add("vw"); eb.dataset.vmin = String(performance.now() + 1400); eb.textContent = "Écoutez…"; } end.appendChild(eb); }
+      const eb = btn("Entrer aux Hautes Herbes", finish); if (voiceOn && !calm()) { eb.dataset.vl = eb.innerHTML; eb.classList.add("vw"); eb.dataset.vmin = String(performance.now() + 1400); eb.textContent = "Écoutez…"; } end.appendChild(eb);
       Voice.prefetch([["narr", ROLE.voice], ["narr", ROLE.goalVoice]]);
-      if (voiceOn) { Snd.duck(false); setTimeout(() => { if (alive) Voice.say("narr", ECHOES.outro, outP); }, 500); }
+      // Bafaël conclut avec le même lecteur que les citations : sur iPhone, un second lecteur, jamais touché par le doigt,
+      // n'a pas le droit de parler — la phrase restait muette et cachée
+      const uo = voiceOn && Voice.url("narr", ECHOES.outro);
+      if (uo) { Snd.duck(false); setTimeout(() => { if (!alive) return;
+        audio.onended = () => { eb.dataset.vmin = String(performance.now()); outP.querySelectorAll(".wd").forEach((w) => w.classList.add("sp")); };
+        audio.onerror = () => { eb.dataset.vmin = String(performance.now()); };
+        audio.onplaying = () => { const d = audDur(audio, ECHOES.outro); eb.dataset.vmin = String(performance.now() + Math.max(0, (d - audio.currentTime) * 1000)); };
+        audio.src = uo; const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { eb.dataset.vmin = String(performance.now()); }); }, 500); }
     }
     function step() {
       if (!alive) return;

@@ -449,7 +449,7 @@
   // L'inspecteur de Safari a montré que dès que Nour parle, l'iPhone redessine en continu sa bouche (sur le plan et
   // dans son visage à côté de la réplique) et ses gestes, et que la mémoire de la page grimpe alors de 60 Mo/s jusqu'au
   // rechargement. Les personnages restent vivants (respiration, regard), le texte et la voix sont inchangés.
-  const OFF = (k) => DBG.get(k) === "0" || (LITE && DBG.get(k) !== "1" && (k === "lip" || k === "gest" || k === "kara"));
+  const OFF = (k) => DBG.get(k) === "0" || (LITE && DBG.get(k) !== "1" && k === "kara");
   if (OFF("anim")) document.documentElement.classList.add("dbg-noanim");
   if (OFF("mini")) document.documentElement.classList.add("dbg-nomini");
   st.settings = { sound: true, voice: true, calm: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches };
@@ -548,14 +548,9 @@
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
       this.master.connect(comp).connect(c.destination);
       // réverbération douce (réponse impulsionnelle générée)
-      // téléphone : pas de réverbération par convolution (calcul lourd et continu ; avec la voix en même temps, Safari
-      // finissait par recharger la page au bout de deux à trois minutes) : un simple écho court la remplace
-      if (LITE) { this.verb = c.createDelay(0.5); this.verb.delayTime.value = 0.16; const fb = c.createGain(); fb.gain.value = 0.25; this.verb.connect(fb).connect(this.verb); }
-      else {
-        const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
-        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-        this.verb = c.createConvolver(); this.verb.buffer = ir;
-      }
+      const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+      this.verb = c.createConvolver(); this.verb.buffer = ir;
       this.wet = c.createGain(); this.wet.gain.value = 0.55; this.verb.connect(this.wet).connect(this.master);
       this.music = c.createGain(); this.music.gain.value = 0.0001; this.music.connect(this.master); this.music.connect(this.verb);
       this.sfx = c.createGain(); this.sfx.gain.value = 1; this.sfx.connect(this.master);
@@ -564,7 +559,7 @@
     // Téléphone : la musique de chaque ambiance est jouée depuis un fichier (la même musique, enregistrée depuis ce code),
     // au lieu d'être composée note par note : sur iPhone, des milliers de petites notes finissaient par saturer la mémoire.
     // Deux lecteurs se relaient pour les fondus enchaînés ; le volume passe par l'audio du jeu (baisse sous les voix, son coupé).
-    files: LITE, FG: {"home": 0.122, "1": 0.1184, "2": 0.1138, "3": 0.1135, "4": 0.1136, "5": 0.1148, "6": 0.1271, "stress": 0.153, "grave": 0.1171, "nostalgie": 0.1796, "end": 0.1114},
+    files: false, FG: {"home": 0.122, "1": 0.1184, "2": 0.1138, "3": 0.1135, "4": 0.1136, "5": 0.1148, "6": 0.1271, "stress": 0.153, "grave": 0.1171, "nostalgie": 0.1796, "end": 0.1114},
     _mbT() { return (st.settings.sound ? 1 : 0.0001) * (this._duck ? 0.42 : 1); },
     _mbSet(tc) { if (this.mbus) { const t = this.ctx.currentTime; this.mbus.gain.cancelScheduledValues(t); this.mbus.gain.setTargetAtTime(Math.max(0.0001, this._mbT()), t, tc || 0.3); } },
     trackInit() {
@@ -683,7 +678,7 @@
       const m = MOODS[this.mood] || MOODS.home, c = this.ctx, beat = 60 / m.bpm, barDur = beat * 4, t0 = c.currentTime + 0.08;
       const ch = m.chords[this.bar % m.chords.length];
       const at = this._fast ? 0.12 : 1.1; this._fast = false;
-      ch.forEach((n, i) => { this.voice(mtof(n), t0, barDur + 1.2, { wave: m.wave, gain: LITE ? 0.016 : 0.011, attack: at, release: 1.4, cut: m.cut, detune: -6 }); if (!LITE) this.voice(mtof(n), t0, barDur + 1.2, { wave: "sine", gain: 0.008, attack: at + .2, release: 1.4, cut: m.cut, detune: 7 }); });   // téléphone : une seule voix par note
+      ch.forEach((n, i) => { this.voice(mtof(n), t0, barDur + 1.2, { wave: m.wave, gain: 0.011, attack: at, release: 1.4, cut: m.cut, detune: -6 }); this.voice(mtof(n), t0, barDur + 1.2, { wave: "sine", gain: 0.008, attack: at + .2, release: 1.4, cut: m.cut, detune: 7 }); });   // téléphone : une seule voix par note
       this.voice(mtof(ch[0] - 12), t0, barDur * 0.9, { wave: "sine", gain: 0.022, attack: 0.08, release: 0.8, cut: 400 });
       if (m.pulse) for (let k = 0; k < 4; k += 2) { this.voice(mtof(ch[0] - 24), t0 + k * beat, 0.35, { wave: "sine", gain: 0.03, attack: 0.01, release: 0.3, cut: 200 }); }
       // battement de cœur (deux coups rapprochés) et ostinato de croches : l'adrénaline monte
@@ -694,7 +689,7 @@
         this.voice(mtof(n + 12), t0 + b * beat, d * beat + .8, { wave: "triangle", gain: 0.004, attack: 0.004, release: .8, cut: 5200 });
       });
       const scale = ch.map((n) => n + m.oct).concat(ch.map((n) => n + m.oct + 12));
-      for (let k = 0; k < 8; k++) if (Math.random() < (LITE ? m.arp * .5 : m.arp)) {
+      for (let k = 0; k < 8; k++) if (Math.random() < m.arp) {
         const n = scale[Math.floor(Math.random() * scale.length)];
         this.voice(mtof(n), t0 + k * beat / 2 + Math.random() * 0.03, 1.1, { wave: "sine", gain: 0.012 + Math.random() * 0.008, attack: 0.005, release: 1.0, cut: 3200 });
       }
@@ -902,7 +897,7 @@
         this.el.addEventListener("error", () => { if (!this._cur) return; this._skip(); });
         this.el.addEventListener("playing", () => { clearTimeout(this._wd); const c = this._cur; if (c && c.e) { if (!c.on && !c.shown) { c.e.classList.add("kara", "said", "vdone"); c.e.querySelectorAll(".wd.sp").forEach((w) => w.classList.remove("sp")); } c.e.classList.remove("vpend"); }
           // la bouche et les gestes démarrent avec le son (pas pendant le chargement de la voix)
-          if (c && !c.on) { c.on = 1; if (c.cb) { const f = c.cb; c.cb = null; try { f(); } catch (e) { } } World.talk(c.w, c.t); Lip.on(c); if (c.w === "narr") Mise.play(c.t, audDur(this.el, c.t)); } this._tick(); });
+          if (c && !c.on) { if (OFF("kara") && c.e) { const tp = c.e.matches("p") ? c.e : (c.e.querySelector(".bub p") || c.e.querySelector("p") || c.e); tp.classList.add("spk"); c._tp = tp; } c.on = 1; if (c.cb) { const f = c.cb; c.cb = null; try { f(); } catch (e) { } } World.talk(c.w, c.t); Lip.on(c); if (c.w === "narr") Mise.play(c.t, audDur(this.el, c.t)); } this._tick(); });
       }
       // personne ne se fait couper la parole : la phrase en cours se termine, puis on enchaîne sur la nouvelle
       // (ce qui restait de l'ancienne séquence, pas encore dit, est abandonné et reste lisible)
@@ -951,7 +946,7 @@
       };
       this._raf = requestAnimationFrame(f);
     },
-    _done() { clearTimeout(this._silT); World.talk(null); Lip.off(); cancelAnimationFrame(this._raf); if (this._cur && this._cur.e) this._cur.e.classList.remove("kara"); this._cur = null; if (!this._q || !this._q.length) setTimeout(() => { if (!this._cur && !(this._q && this._q.length)) document.dispatchEvent(new Event("voice-idle")); }, 60); },
+    _done() { clearTimeout(this._silT); World.talk(null); Lip.off(); cancelAnimationFrame(this._raf); if (this._cur && this._cur._tp) this._cur._tp.classList.remove("spk"); if (this._cur && this._cur.e) this._cur.e.classList.remove("kara"); this._cur = null; if (!this._q || !this._q.length) setTimeout(() => { if (!this._cur && !(this._q && this._q.length)) document.dispatchEvent(new Event("voice-idle")); }, 60); },
     busy() { return !!this._cur || (this._q && this._q.length > 0); },
     // la réplique en train d'être dite et la part déjà dite (0 → 1) : voix enregistrée, ou lecture silencieuse au rythme du texte
     progress() {
@@ -1512,7 +1507,7 @@
     load(img, u, w) {
       if (!u) return Promise.resolve();
       if (!this.on) { img.src = u; return img.decode ? img.decode().catch(() => { }) : Promise.resolve(); }
-      return this.url(u, Math.min(LITE ? 2200 : 2800, w)).then((r) => { img.src = r; return img.decode ? img.decode().catch(() => { }) : null; });
+      return this.url(u, Math.min(2800, w)).then((r) => { img.src = r; return img.decode ? img.decode().catch(() => { }) : null; });
     },
   };
   const LIT = { golden: 1, evening: 2, night: 2 };
@@ -2027,7 +2022,7 @@
     // devient flou. Une fois la caméra posée, on redessine la seule partie visible, à la vraie résolution de l'écran, dans un
     // calque juste au-dessus du plan (les personnages et le décor animé restent par-dessus).
     hires() {
-      const cam = this.cam; if (LITE || !cam || !this.cv || !this.el.classList.contains("on")) return;
+      const cam = this.cam; if (!cam || !this.cv || !this.el.classList.contains("on")) return;
       const old = cam.querySelector(".dio-hires");
       const base = cam.querySelector(".wcam>.dio-img:not(.lit-ov)"); if (!base || !base.complete || !base.naturalWidth) return;
       { const need = cam.getBoundingClientRect().width * Math.min(2, window.devicePixelRatio || 1);   // le plan est-il agrandi au-delà de sa finesse ?
@@ -2303,7 +2298,7 @@
       setTimeout(tick, 1800);
     },
     // largeur (en pixels) des versions matricielles : le plan entier, et le toit d'un bâtiment (vu de plus près)
-    rw() { return Math.min(LITE ? 2200 : 2800, Math.round(((this.cam && this.cam.offsetWidth) || 1100) * 2.4)); },
+    rw() { return Math.min(2800, Math.round(((this.cam && this.cam.offsetWidth) || 1100) * 2.4)); },
     lw(G) { const L = A.dio.lids && A.dio.lids[G]; return Math.min(2048, Math.round(((this.cam && this.cam.offsetWidth) || 1100) * ((L && L.w) || 40) / 100 * 4)); },
     // lève le toit du bâtiment de la salle « room » ; room = null : on referme
     roof(room, S) {
@@ -2963,11 +2958,11 @@
       if (L.zoom && World.cam && World.cv && !calm() && !OFF("cam")) {
         const pos = (w) => { const a = World.cam.querySelector(`.actor[data-who="${w}"]`); if (!a || !a.style.left) return null; return [parseFloat(a.style.left) / 100, parseFloat(a.style.top) / 100 - .012]; };
         const P = [L.who, "you"].map(pos).filter(Boolean);
-        if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, LITE ? World.cv.z : Math.min(Rast.on ? 3 : 4.6, World.cv.z * 1.4), 1800);   /* téléphone : on recadre sans zoomer davantage */ }
+        if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, Math.min(4.6, World.cv.z * 1.4), 1800); }
       }
       // une scène à regarder en direct sur le plan : le récit se fait discret pendant que la vie se déroule
       document.body.classList.toggle("watch", !!L.live);
-      if (L.live === "portail" && typeof families === "function" && !(Rast.on && World.cam && World.cam.querySelector(".wacts .walker, .wacts .actor"))) families("morning");
+      if (L.live === "portail" && typeof families === "function") families("morning");
       // un échange vif : la réplique suivante s'enchaîne d'elle-même, sans attendre un clic
       if (L.chain) { const my = i; const go2 = () => { if (i === my && n.isConnected) step(true); };
         if (Voice.ok && Voice.ready && st.settings.voice) document.addEventListener("voice-idle", () => setTimeout(go2, 150), { once: true });
@@ -6042,15 +6037,9 @@
   function frame(t) {
     requestAnimationFrame(frame);
     // à chaque image : la découpe suit exactement la personne (sinon elle « tremble » d'une image à l'autre)
-    // téléphone (version allégée) : seulement quand quelqu'un a bougé, et au plus 12 fois par seconde
-    let doOcc = true;
-    if (LITE) {
-      if (t - lastOcc < 80) doOcc = false;
-      else { const W1 = document.getElementById("world"), sig = W1 ? [...W1.querySelectorAll(".wacts .walker, .wacts .actor")].map((a) => { const w = a._w || a._ow; return w ? (w.x.toFixed(2) + "," + w.y.toFixed(2)) : "-"; }).join(";") + (W1.querySelector(".wcam") || {}).style?.transform : "";
-        if (sig === occSig) doOcc = false; else { occSig = sig; lastOcc = t; } }
-    }
+    const doOcc = true;
     if (doOcc) { const W0 = document.getElementById("world"); if (W0 && W0.classList.contains("on") && !W0.classList.contains("inside")) occlude(W0); document.querySelectorAll(".map.dio.tourlive").forEach(occlude); }
-    if (t - last < (LITE ? 500 : 220)) return; last = t;
+    if (t - last < 220) return; last = t;
     // le plan vivant, et aussi la carte de la visite (Nour et vous y marchez)
     const W0 = document.getElementById("world"), roots = [];
     if (W0 && W0.classList.contains("on")) roots.push(W0);
@@ -6264,8 +6253,7 @@
   ];
   function families(mode, staff = "nour") {
     if (!World.el || !A.dio || reduce()) return;
-    // téléphone : quelques familles seulement (une voiture, deux arrivées à pied), pas la foule du lundi matin
-    const FL = LITE ? [FAMS[0], FAMS[1], FAMS[2]] : FAMS;
+    const FL = FAMS;
     const acts = World.cam.querySelector(".wacts"), DOOR = [33.0, 26.0], OUT0 = [31.4, 23.4], GATE0 = [29.0, 23.4], IN0 = [26.2, 23.9], GATE = GATE0;
     // à pied : on longe le trottoir puis le bord du parking (hors de la voie des voitures et des places)
     const SIDE = [[30.8, 29.8], [30.8, 24.4]];
@@ -6323,7 +6311,7 @@
     timers.push(setTimeout(nextCar, 500));
     // à pied, en parallèle, chacun à son heure
     // téléphone et tablette : moitié moins de monde à pied (chaque personnage animé coûte cher en mémoire sur iPhone)
-    FL.filter((F) => F.foot).forEach((F, k) => timers.push(setTimeout(() => { if (alive()) start(F, FAMS.indexOf(F), F.foot, null); }, 2200 + k * (LITE ? 4200 : 2700))));
+    FL.filter((F) => F.foot).forEach((F, k) => timers.push(setTimeout(() => { if (alive()) start(F, FAMS.indexOf(F), F.foot, null); }, 2200 + k * 2700)));
     Life.agents.push({ t: 0, clear: () => timers.forEach(clearTimeout) });
   }
 

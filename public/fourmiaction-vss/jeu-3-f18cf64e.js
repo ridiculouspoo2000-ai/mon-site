@@ -445,7 +445,11 @@
   // essais de diagnostic (iPhone) : ?lip=0 sans bouche animée, ?gest=0 sans gestes, ?cam=0 sans mouvement de caméra,
   // ?kara=0 sans surlignage des mots, ?anim=0 aucune animation sur le plan, ?mini=0 sans visage à côté des répliques
   const DBG = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new Map(); } })();
-  const OFF = (k) => DBG.get(k) === "0";
+  // téléphone : pas de bouche animée image par image, pas de gestes pendant la parole, mots affichés d'un coup.
+  // L'inspecteur de Safari a montré que dès que Nour parle, l'iPhone redessine en continu sa bouche (sur le plan et
+  // dans son visage à côté de la réplique) et ses gestes, et que la mémoire de la page grimpe alors de 60 Mo/s jusqu'au
+  // rechargement. Les personnages restent vivants (respiration, regard), le texte et la voix sont inchangés.
+  const OFF = (k) => DBG.get(k) === "0" || (LITE && DBG.get(k) !== "1" && (k === "lip" || k === "gest" || k === "kara"));
   if (OFF("anim")) document.documentElement.classList.add("dbg-noanim");
   if (OFF("mini")) document.documentElement.classList.add("dbg-nomini");
   st.settings = { sound: true, voice: true, calm: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches };
@@ -804,10 +808,10 @@
       if (row) row.querySelectorAll(".mini, .rig-bust").forEach((m) => { if (!T.includes(m)) T.push(m); });
       return T;
     },
-    on(it) { this.off(); if (!it || !it.w || it.w === "narr") return; this.cur = it; this.slot = this.envelope(it.u); this.els = this.targets(it.w, it.e); this.els.forEach((x) => { x.classList.add("lip"); x.style.setProperty("--mo", "0"); }); this.mo = 0; },
+    on(it) { this.off(); if (!it || !it.w || it.w === "narr") return; this.cur = it; this.slot = this.envelope(it.u); this.els = this.targets(it.w, it.e); if (OFF("lip")) { this.els = []; return; } this.els.forEach((x) => { x.classList.add("lip"); x.style.setProperty("--mo", "0"); }); this.mo = 0; },
     // la personne peut apparaître pendant qu'elle parle (on entre dans une salle, la scène se monte) : ses bouches sont recherchées souvent
     refresh(sim) {
-      const it = this.cur || this._simw; if (!it) return;
+      const it = this.cur || this._simw; if (!it || OFF("lip")) return;
       this.targets(it.w, it.e).forEach((x) => { if (!this.els.includes(x)) { x.classList.add(sim ? "lipsim" : "lip"); if (!sim) x.style.setProperty("--mo", this.mo.toFixed(2)); this.els.push(x); } });
     },
     frame(it, t) {
@@ -841,10 +845,11 @@
         if (e) {   // les mots paraissent un à un, au rythme de lecture de la réplique
           e.classList.remove("vpend"); e.classList.add("kara", "said", "vdone"); const ws = [...e.querySelectorAll(".wd")]; ws.forEach((x) => x.classList.remove("sp"));
           let c = 0; const cum = ws.map((x) => (c += x.textContent.length + 1.2)); const t0 = performance.now();
+          if (OFF("kara")) ws.forEach((x) => x.classList.add("sp"));
           const step = () => { if (k !== this._sk || this._se !== e) return; const f = (performance.now() - t0) / d; ws.forEach((x, j) => { if ((j === 0 || cum[j - 1] / c <= f) && !x.classList.contains("sp")) x.classList.add("sp"); }); if (f < 1) requestAnimationFrame(step); };
           requestAnimationFrame(step);
         }
-        if (w && w !== "narr") { World.talk(w, t); this.els = this.targets(w, e); this.els.forEach((x) => x.classList.add("lipsim")); this._simw = { w, e, t }; clearInterval(this._sri); this._sri = setInterval(() => { if (k !== this._sk || !this._simw) return clearInterval(this._sri); this.refresh(true); }, 300); }
+        if (w && w !== "narr") { World.talk(w, t); this.els = this.targets(w, e); if (!OFF("lip")) this.els.forEach((x) => x.classList.add("lipsim")); this._simw = { w, e, t }; clearInterval(this._sri); this._sri = setInterval(() => { if (k !== this._sk || !this._simw) return clearInterval(this._sri); this.refresh(true); }, 300); }
         else { this._simw = null; Mise.play(t, d / 1000); }   // sans voix : la situation décrite se joue quand même, le temps de la lire
         this._st = setTimeout(next, d + 250);
       };
@@ -2390,7 +2395,7 @@
       const els = [...this.el.querySelectorAll(`.actor[data-who="${who}"], .ractor[data-who="${who}"]`)];
       els.forEach((a) => { a.classList.add("talking"); a._greet = GREET_RE.test(String(text || "").toLowerCase()); });
       const emo = emoOf(who, text || ""); emote(who, emo);
-      if (emo === "angry") els.forEach((a) => gesture(a, Math.random() < .5 ? "fist" : "stomp"));
+      if (emo === "angry" && !OFF("gest")) els.forEach((a) => gesture(a, Math.random() < .5 ? "fist" : "stomp"));
       if (emo && emo !== "concern") { clearTimeout(this._emoT); this._emoT = setTimeout(() => emote(who, null), 6500); }
       const pool = emo === "angry" ? ["fist", "point", "stomp", "hips", "chop", "wag"] : emo === "sad" ? ["downcast", "cover", "hug", "fidget", "lookaway", "chest"] : emo === "big" ? ["raise", "laugh", "thumb", "open", "clap", "lift", "spread"] : emo === "o" ? ["stepback", "raise", "open", "earcup"] : gestPool(who, text || ""), others = [...this.el.querySelectorAll(".actor[data-who], .ractor[data-who]")].filter((a) => a.dataset.who !== who);
       let last = "", n = 0;

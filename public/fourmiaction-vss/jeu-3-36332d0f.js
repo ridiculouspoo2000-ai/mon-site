@@ -2546,7 +2546,7 @@
     step(a, toward, f) {
       const host = a.classList.contains("ractor") ? a.querySelector(".rmove") : a; if (!host) return;
       // on mesure le personnage lui-même (pas son étiquette ni sa bulle) : un pas = un tiers de sa taille au plus
-      const body = (x) => (x.querySelector("svg.rig") || x).getBoundingClientRect();
+      const body = (x) => (x.querySelector(".spr") || x.querySelector("svg.rig") || x).getBoundingClientRect();
       const r = body(a), o = toward && body(toward);
       let dx = o ? (o.left + o.width / 2) - (r.left + r.width / 2) : (r.left + r.width / 2 > innerWidth / 2 ? 1 : -1) * r.height, dy = o ? (o.bottom - r.bottom) : 0;
       const d = Math.hypot(dx, dy) || 1, want = Math.min(d * .3, r.height * .32) * f; dx = dx / d * want; dy = dy / d * want;
@@ -6853,6 +6853,190 @@
   // Portrait et figurine du joueur : le personnage créé s’il existe, sinon l’avatar prédéfini.
   function youBust(big) { if (typeof RIG !== "undefined" && st.look) return RIG.bust(RIG.specOfLook(st.look)); const y = LOOK.you(); return y ? (big ? y.big : y.bust) : (big ? A.avatarsBig : A.avatars)[st.av]; }
   function youKey() { return LOOK.you() ? "avc" : "av" + st.av; }
+
+  /* ======================= Personnages en « pièces détachées » (téléphone) =======================
+     Sur iPhone, un personnage dessiné en SVG dont la bouche, les bras ou les jambes bougent est entièrement redessiné à
+     chaque image, et Safari ne rend jamais cette mémoire : elle grimpe jusqu'au rechargement de la page.
+     Ici, chaque personnage est découpé, une fois, en images fixes (le buste, chaque bras, l'avant-bras, la tête, les
+     yeux, la bouche…) emboîtées dans des boîtes HTML qui portent les mêmes classes que le dessin d'origine. Les mêmes
+     animations CSS (gestes, marche, bouche, clignement) font alors pivoter ces boîtes : la carte graphique déplace des
+     images déjà prêtes, sans rien redessiner. Rendu identique, sans fuite, y compris sur un iPhone 8.
+     Le dessin SVG d'origine reste dans la page, caché : le jeu continue de le modifier (pose, humeur, tête qui change),
+     et chaque changement est recopié sur les pièces détachées. */
+  const Sprite = (() => {
+    const NS = "http://www.w3.org/2000/svg";
+    const on = LITE || DBG.get("sprite") === "1";
+    if (!on || DBG.get("sprite") === "0") return { on: false, scan() { } };
+    document.documentElement.classList.add("sprites");
+    const urls = new Map();   // dessin d'une pièce → image prête (partagée entre tous les personnages identiques)
+    const DEFS = new Set(["defs", "clipPath", "linearGradient", "radialGradient", "pattern", "mask", "filter", "style", "title", "desc"]);
+    const PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "opacity", "visibility"];
+    const imgOf = (svgText) => {
+      let u = urls.get(svgText); if (u) return u;
+      u = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml" })); urls.set(svgText, u); return u;
+    };
+    // les règles CSS écrites pour « svg » (le dessin d'un personnage) valent aussi pour sa version en pièces détachées
+    const cssDone = { v: false };
+    function css() {
+      if (cssDone.v) return; cssDone.v = true;
+      const fix = (sel) => sel.replace(/(^|[\s>+~,(])svg(?=[.#:\[\s>+~,)]|$)/g, "$1.rigd");
+      for (const sh of [...document.styleSheets]) {
+        let rules; try { rules = sh.cssRules; } catch (e) { continue; } if (!rules) continue;
+        const add = [];
+        const walk = (list, media) => { for (const r of [...list]) {
+          if (r.type === 1 && /(^|[\s>+~,(])svg(?=[.#:\[\s>+~,)]|$)/.test(r.selectorText)) add.push([fix(r.selectorText), r.style.cssText, media]);
+          else if (r.type === 4) walk(r.cssRules, r.conditionText || r.media.mediaText);
+        } };
+        walk(rules, null);
+        for (const [s, b, m] of add) { try { sh.insertRule(m ? `@media ${m}{${s}{${b}}}` : `${s}{${b}}`, sh.cssRules.length); } catch (e) { } }
+      }
+    }
+    const isSvgEl = (n) => n && n.namespaceURI === NS;
+    // classes purement décoratives (jamais animées ni basculées) : elles restent dans l'image fixe
+    const STILL = new Set(["chair", "face", "flush", "hand", "lid", "mouth", "shoe", "tear", "lb", "ov", "tx", "prop-spoon", "whr"]);
+    const live = (el) => { const c = (el.getAttribute("class") || "").trim(); return !!c && c.split(/\s+/).some((k) => !STILL.has(k)); };
+    const hasLiveDesc = (el) => [...el.querySelectorAll("[class]")].some(live);
+    function bboxOf(els) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const e of els) {
+        let b; try { b = e.getBBox(); } catch (x) { continue; } if (!b || (!b.width && !b.height)) continue;
+        let pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]];
+        const tl = e.transform && e.transform.baseVal && e.transform.baseVal.consolidate && e.transform.baseVal.consolidate();
+        if (tl) { const m = tl.matrix; pts = pts.map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]); }
+        for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      }
+      if (!isFinite(x0)) return null;
+      const pad = 2.5; return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
+    }
+    // une copie autonome d'un élément : son apparence du moment (CSS comprises) est écrite sur la copie
+    function bake(el) {
+      const c = el.cloneNode(true);
+      const src = [el, ...el.querySelectorAll("*")], dst = [c, ...c.querySelectorAll("*")];
+      src.forEach((s, i) => {
+        if (DEFS.has(s.localName)) return;
+        const cs = getComputedStyle(s), d = dst[i]; let st = "";
+        for (const p of PROPS) { const v = cs.getPropertyValue(p); if (v) st += `${p}:${v};`; }
+        if (cs.display === "none") st += "display:none;";
+        d.setAttribute("style", st); d.removeAttribute("class");
+      });
+      return c.outerHTML;
+    }
+    function build(svg) {
+      const defs = [...svg.querySelectorAll(":scope defs, :scope clipPath, :scope linearGradient, :scope radialGradient, :scope pattern, :scope mask, :scope filter")]
+        .filter((d) => !d.parentElement.closest("defs,clipPath,linearGradient,radialGradient,pattern,mask,filter")).map((d) => d.outerHTML).join("");
+      const mk = (cls) => { const d = document.createElement("div"); d.className = "spx" + (cls ? " " + cls : ""); return d; };
+      const map = [];
+      // les éléments à la suite qui ne bougent pas ensemble forment une seule image
+      const flush = (host, run) => {
+        if (!run.length) return;
+        const bb = bboxOf(run); run.length = 0; if (!bb) return;
+        const text = `<svg xmlns="${NS}" viewBox="${bb.x.toFixed(2)} ${bb.y.toFixed(2)} ${bb.w.toFixed(2)} ${bb.h.toFixed(2)}" width="${(bb.w * 4).toFixed(0)}" height="${(bb.h * 4).toFixed(0)}" overflow="visible"><defs>${defs}</defs>${host._bk.join("")}</svg>`;
+        host._bk = [];
+        const im = document.createElement("img"); im.className = "spi"; im.alt = ""; im.decoding = "sync"; im.src = imgOf(text);
+        im.style.cssText = `left:${bb.x.toFixed(2)}px;top:${bb.y.toFixed(2)}px;width:${bb.w.toFixed(2)}px;height:${bb.h.toFixed(2)}px`;
+        host.appendChild(im);
+      };
+      // une boîte qui reprend un élément animable (ses classes, son point de pivot, sa transformation propre)
+      const node = (el) => {
+        const cls = el.getAttribute("class") || "", d = mk((el.localName === "svg" ? "rigd " : "") + cls);
+        const cs = getComputedStyle(el);
+        // point de pivot : en coordonnées du dessin (et, pour un pivot « sur l'élément », à partir de son propre cadre)
+        let [ox, oy] = (cs.transformOrigin || "0px 0px").split(" ").map(parseFloat);
+        if (cs.transformBox === "fill-box") { const b = bboxOf([el]); if (b) { ox += b.x + 2.5; oy += b.y + 2.5; } }
+        d.style.setProperty("transform-origin", `${(ox || 0).toFixed(2)}px ${(oy || 0).toFixed(2)}px`, "important");
+        const sv = el.getAttribute("style"); if (sv) sv.split(";").forEach((p) => { const k = p.split(":")[0].trim(); if (k.startsWith("--")) d.style.setProperty(k, p.slice(p.indexOf(":") + 1).trim()); });
+        if (cs.display === "none") d.style.display = "none";
+        map.push([el, d]); return d;
+      };
+      const place = (el) => {   // transformation écrite sur l'élément (translate, scale…) : une boîte qui la reproduit
+        const tl = el.transform && el.transform.baseVal && el.transform.baseVal.consolidate && el.transform.baseVal.consolidate();
+        const op = el.getAttribute("opacity");
+        if (!tl && !op) return null; const d = mk("");
+        if (tl) { const m = tl.matrix; d.style.transform = `matrix(${m.a},${m.b},${m.c},${m.d},${m.e},${m.f})`; }
+        if (op) d.style.opacity = op; return d;
+      };
+      const nested = (el) => {   // un dessin dans le dessin (le personnage dans son cadre de figurine)
+        const vb = el.viewBox && el.viewBox.baseVal, x = el.x.baseVal.value, y = el.y.baseVal.value, w = el.width.baseVal.value, h = el.height.baseVal.value;
+        const d = mk(""); if (vb && vb.width) { const k = Math.min(w / vb.width, h / vb.height), dx = (w - vb.width * k) / 2, dy = (h - vb.height * k) / 2;
+          d.style.transform = `translate(${x + dx}px,${y + dy}px) scale(${k}) translate(${-vb.x}px,${-vb.y}px)`; } else d.style.transform = `translate(${x}px,${y}px)`;
+        return d;
+      };
+      const walk = (parent, host) => {
+        host._bk = host._bk || []; const run = [];
+        for (const el of [...parent.children]) {
+          if (DEFS.has(el.localName)) continue;
+          const classed = live(el);
+          const deep = el.localName === "svg" || (el.localName === "g" && hasLiveDesc(el));
+          if (!classed && !deep) { run.push(el); host._bk.push(bake(el)); continue; }
+          flush(host, run);
+          let box = host;
+          if (el.localName === "svg") { const p = nested(el); host.appendChild(p); box = p; }
+          else if (!classed) { const p = place(el); if (p) { host.appendChild(p); box = p; } }
+          if (classed) {
+            if (el.localName === "g") { const p = place(el); if (p) { box.appendChild(p); box = p; } }
+            const d = node(el); box.appendChild(d); box = d;
+          }
+          if (classed && !deep && el.localName !== "g") { box._bk = [bake(el)]; flush(box, [el]); }
+          else walk(el, box);
+        }
+        flush(host, run);
+      };
+      return { defs, map, walk, mk };
+    }
+    function convert(svg) {
+      if (!svg.isConnected || svg._sp || svg.closest(".pdfsnap")) return;
+      const r = svg.getBoundingClientRect(); if (!r.width && !r.height) { svg._spWait = (svg._spWait || 0) + 1; if (svg._spWait < 40) setTimeout(() => convert(svg), 250); return; }
+      css();
+      const B = build(svg), cs = getComputedStyle(svg);
+      const vb = svg.viewBox && svg.viewBox.baseVal, inner = B.mk("spv");
+      const root = B.mk("spr rigd " + (svg.getAttribute("class") || ""));
+      if (vb && vb.width) root.style.aspectRatio = `${vb.width} / ${vb.height}`;
+      root.setAttribute("aria-hidden", "true");
+      const W = parseFloat(cs.width) || r.width, H = parseFloat(cs.height) || r.height;
+      const fit = (w, h) => { if (vb && vb.width) { const k = Math.min(w / vb.width, h / vb.height); inner.style.transform = `translate(${(w - vb.width * k) / 2}px,${(h - vb.height * k) / 2}px) scale(${k}) translate(${-vb.x}px,${-vb.y}px)`; } };
+      fit(W, H);
+      B.map.push([svg, root]);
+      B.walk(svg, inner); root.appendChild(inner);
+      { const sv = svg.getAttribute("style"); if (sv) sv.split(";").forEach((p) => { const k = p.split(":")[0].trim(); if (k.startsWith("--")) root.style.setProperty(k, p.slice(p.indexOf(":") + 1).trim()); }); }
+      svg._sp = root; svg.classList.add("sp-src");
+      svg.after(root);
+      // la boîte suit la taille du dessin d'origine
+      try { new ResizeObserver(() => { const c2 = root.getBoundingClientRect(); const w = root.offsetWidth, h = root.offsetHeight; if (w && h) fit(w, h); void c2; }).observe(root); } catch (e) { }
+      // tout ce que le jeu change sur le dessin d'origine est recopié
+      const pairs = new Map(B.map);
+      const mo = new MutationObserver((ms) => {
+        let rebuild = false;
+        for (const m of ms) {
+          if (m.type === "childList") { rebuild = true; break; }
+          if (m.type === "attributes") {
+            const d = pairs.get(m.target); if (!d) { if (m.attributeName !== "class" && m.attributeName !== "style") rebuild = true; continue; }
+            if (m.attributeName === "class") d.className = "spx " + (d === root ? "spr " : "") + (m.target.localName === "svg" ? "rigd " : "") + (m.target.getAttribute("class") || "").replace(/\bsp-src\b/, "");
+            else if (m.attributeName === "style") { const sv = m.target.getAttribute("style") || ""; sv.split(";").forEach((p) => { const k = p.split(":")[0].trim(); if (k.startsWith("--")) d.style.setProperty(k, p.slice(p.indexOf(":") + 1).trim()); }); }
+            else rebuild = true;
+          }
+        }
+        if (rebuild) { mo.disconnect(); svg._sp = null; svg.classList.remove("sp-src"); root.remove(); convert(svg); }
+      });
+      mo.observe(svg, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "transform", "d", "fill", "opacity", "viewBox"] });
+      svg._spMO = mo;
+    }
+    const WANT = ".actor > svg, .walker > svg, .mini svg.rig, .portrait.chip svg.rig, #hudav svg.rig, .cav svg.rig";
+    function scan(root) {
+      const list = root.matches && root.matches(WANT) ? [root] : [...(root.querySelectorAll ? root.querySelectorAll(WANT) : [])];
+      for (const s of list) if (!s._sp && !s._spQ && (s.querySelector(".rig, .fig") || (s.classList && s.classList.contains("rig")))) { s._spQ = 1; Q.push(s); }
+      if (Q.length && !qr) qr = requestAnimationFrame(pump);
+    }
+    // quelques personnages par image : l'arrivée d'une foule ne fige jamais l'écran (le temps de la découpe, ils restent en SVG)
+    const Q = []; let qr = 0;
+    function pump() {
+      qr = 0; const t0 = performance.now();
+      while (Q.length && performance.now() - t0 < 10) { const s = Q.shift(); s._spQ = 0; try { convert(s); } catch (e) { } }
+      if (Q.length) qr = requestAnimationFrame(pump);
+    }
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && !(n.classList && n.classList.contains("spx"))) { if (isSvgEl(n) && n.parentElement && isSvgEl(n.parentElement)) { const top = n.closest(WANT.split(",").map((x) => x.trim()).join(",")); if (top && top._sp) continue; } scan(n); } })
+      .observe(document.documentElement, { childList: true, subtree: true });
+    return { on: true, scan, convert };
+  })();
 
   /* ---------- carnet ---------- */
   const dlg = $("#carnet");

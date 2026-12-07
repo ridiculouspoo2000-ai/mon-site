@@ -448,7 +448,7 @@
   // essais de diagnostic (iPhone) : ?lip=0 sans bouche animée, ?gest=0 sans gestes, ?cam=0 sans mouvement de caméra,
   // ?kara=0 sans surlignage des mots, ?anim=0 aucune animation sur le plan, ?mini=0 sans visage à côté des répliques
   const DBG = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new Map(); } })();
-  const LIFT = DBG.get("lift") === "1";   // essai : salles, chaque personne sur son calque (voir World.lift) ; pas encore activé
+  const LIFT = DBG.get("lift") === "1" || (LITE && DBG.get("lift") !== "0");   // téléphone : salles en calques (voir World.lift)
   // téléphone : pas de bouche animée image par image, pas de gestes pendant la parole, mots affichés d'un coup.
   // L'inspecteur de Safari a montré que dès que Nour parle, l'iPhone redessine en continu sa bouche (sur le plan et
   // dans son visage à côté de la réplique) et ses gestes, et que la mémoire de la page grimpe alors de 60 Mo/s jusqu'au
@@ -2229,7 +2229,7 @@
       }, 650);
       // téléphone : chaque personne de la salle est posée sur son propre calque (avec les meubles qui passent devant elle) :
       // ses gestes et sa bouche ne font plus repeindre toute la salle à chaque image (beaucoup plus fluide, surtout sur Android)
-      if (LIFT) setTimeout(() => this.lift(w, svg), 30);
+      if (LIFT) setTimeout(() => this.lift(w, svg), 60);
       // ping-pong : les deux joueurs à la table échangent vraiment (la balle va et vient, rebondit, les raquettes frappent)
       this.pingpong(w, svg);
       // les autres activités des salles se voient aussi : on cuisine, on mime, on bricole, on règle le son
@@ -2253,33 +2253,42 @@
       };
       this._act = setTimeout(tick, 2200);
     },
+    // Téléphone : la salle est découpée en calques, dans l'ordre exact du dessin. Les meubles restent des calques fixes
+    // (jamais repeints) ; chaque personne a son propre petit calque, glissé entre le meuble derrière elle et celui devant elle.
+    // Ses gestes, sa bouche et sa respiration ne font plus repeindre toute la salle à chaque image. Rien n'est dupliqué :
+    // chaque meuble et chaque personne est simplement déplacé sur son calque, à sa place.
     lift(w, svg) {
-      if (!w.isConnected) return;
+      if (!w.isConnected || w._lifted) return;
+      const acts = [...svg.querySelectorAll(":scope > .ractor")];
+      if (acts.some((g) => g.dataset.walking)) { setTimeout(() => this.lift(w, svg), 300); return; }   // on attend que chacun soit à sa place
       const vb = svg.viewBox && svg.viewBox.baseVal; if (!vb || !vb.width) return;
-      const NS = "http://www.w3.org/2000/svg";
-      const geo = () => { const R0 = svg.getBoundingClientRect(); if (!R0.width) return null; const k = Math.min(R0.width / vb.width, R0.height / vb.height);
-        return { k, ox: R0.left + (R0.width - vb.width * k) / 2, oy: R0.top + (R0.height - vb.height * k) / 2 }; };
-      const boxU = (el, G) => { const r = el.getBoundingClientRect(); if (!r.width && !r.height) return null; return { x: vb.x + (r.left - G.ox) / G.k, y: vb.y + (r.top - G.oy) / G.k, w: r.width / G.k, h: r.height / G.k }; };
-      const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-      const one = (g) => {
-        if (!g.isConnected || g._lift || g.parentNode !== svg || g.dataset.walking) return;
-        const G = geo(); if (!G) return;
-        const b = boxU(g, G); if (!b || !b.w) return;
-        const B = { x: b.x - b.w * .45, y: b.y - b.h * .28, w: b.w * 1.9, h: b.h * 1.36 };
-        const kids = [...svg.children], i0 = kids.indexOf(g);
-        const ov = document.createElementNS(NS, "svg");
-        ov.setAttribute("class", "rlift"); ov.setAttribute("viewBox", `${B.x.toFixed(2)} ${B.y.toFixed(2)} ${B.w.toFixed(2)} ${B.h.toFixed(2)}`); ov.setAttribute("aria-hidden", "true");
-        ov.style.cssText = `position:absolute;left:${((B.x - vb.x) / vb.width * 100).toFixed(3)}%;top:${((B.y - vb.y) / vb.height * 100).toFixed(3)}%;width:${(B.w / vb.width * 100).toFixed(3)}%;height:${(B.h / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:${10 + i0};will-change:transform`;
-        // ce qui est devant elle dans la salle (table, chaise, mur) est recopié par-dessus, sur le même calque
-        const front = kids.slice(i0 + 1).filter((x) => x.localName !== "defs" && x.localName !== "style" && !x.classList.contains("ractor") && !x.classList.contains("rlab-top") && !x.classList.contains("pp-ballg") && !x.classList.contains("cab-feet"))
-          .filter((x) => { const q = boxU(x, G); return q && hit(q, B); }).map((x) => { const c = x.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach((d) => d.removeAttribute("id")); c.classList.remove("aff"); return c; });
-        g._lift = ov; ov.appendChild(g); front.forEach((c) => ov.appendChild(c)); w.appendChild(ov);
-      };
-      // « Vous » reste au-dessus de tout
+      const R0 = svg.getBoundingClientRect(); if (!R0.width) { setTimeout(() => this.lift(w, svg), 300); return; }
+      w._lifted = 1;
+      const NS = "http://www.w3.org/2000/svg", k = Math.min(R0.width / vb.width, R0.height / vb.height), ox = R0.left + (R0.width - vb.width * k) / 2, oy = R0.top + (R0.height - vb.height * k) / 2;
+      const boxU = (el) => { const r = el.getBoundingClientRect(); if (!r.width && !r.height) return null; return { x: vb.x + (r.left - ox) / k, y: vb.y + (r.top - oy) / k, w: r.width / k, h: r.height / k }; };
+      const layer = (B, z, live) => { const ov = document.createElementNS(NS, "svg"); ov.setAttribute("class", "rlift"); ov.setAttribute("aria-hidden", "true");
+        ov.setAttribute("viewBox", `${B.x.toFixed(2)} ${B.y.toFixed(2)} ${B.w.toFixed(2)} ${B.h.toFixed(2)}`);
+        ov.style.cssText = `position:absolute;left:${((B.x - vb.x) / vb.width * 100).toFixed(3)}%;top:${((B.y - vb.y) / vb.height * 100).toFixed(3)}%;width:${(B.w / vb.width * 100).toFixed(3)}%;height:${(B.h / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:${z}${live ? ";will-change:transform" : ""}`;
+        return ov; };
+      // l'ordre du dessin : des meubles, une ou des personnes, d'autres meubles, etc.
+      const segs = [[]], who = []; let s = 0, afterAct = false;
+      [...svg.children].forEach((x) => {
+        if (x.localName === "defs" || x.localName === "style" || x.classList.contains("rlab-top")) return;
+        if (x.classList.contains("ractor")) { who.push([x, s, boxU(x)]); afterAct = true; return; }
+        if (afterAct) { s++; segs[s] = []; afterAct = false; }
+        segs[s].push(x);
+      });
+      const fr = document.createDocumentFragment();
+      for (let i = 1; i < segs.length; i++) {
+        const bx = segs[i].map(boxU).filter(Boolean); if (!bx.length) continue;
+        const x0 = Math.min(...bx.map((q) => q.x)) - 1, y0 = Math.min(...bx.map((q) => q.y)) - 1, x1 = Math.max(...bx.map((q) => q.x + q.w)) + 1, y1 = Math.max(...bx.map((q) => q.y + q.h)) + 1;
+        const ov = layer({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, 100 + i * 2); segs[i].forEach((x) => ov.appendChild(x)); fr.appendChild(ov);
+      }
+      who.forEach(([g, i, b]) => { if (!b) b = { x: vb.x, y: vb.y, w: vb.width, h: vb.height };
+        const ov = layer({ x: b.x - b.w * .45, y: b.y - b.h * .28, w: b.w * 1.9, h: b.h * 1.36 }, 100 + i * 2 + 1, true); ov.appendChild(g); fr.appendChild(ov); });
       const lab = svg.querySelector(":scope > .rlab-top");
-      [...svg.querySelectorAll(":scope > .ractor")].forEach((g) => { if (g.dataset.walking) g.addEventListener("arrived", () => setTimeout(() => one(g), 30), { once: true }); else one(g); });
-      if (lab) { const G = geo(), q = G && boxU(lab, G); if (q) { const ov = document.createElementNS(NS, "svg"); ov.setAttribute("class", "rlift"); ov.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.width} ${vb.height}`);
-        ov.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:9000"; ov.appendChild(lab); w.appendChild(ov); } }
+      if (lab) { const ov = layer({ x: vb.x, y: vb.y, w: vb.width, h: vb.height }, 90000); ov.appendChild(lab); fr.appendChild(ov); }
+      w.appendChild(fr);
     },
     pingpong(w, svg) {
       const pl = [...w.querySelectorAll(".ractor.paddle:not(.legL)")];
@@ -2311,7 +2320,7 @@
         if (LITE || LIFT) {   // téléphone : la balle a son propre petit calque (la salle n'est plus repeinte à chaque image)
           const x0 = Math.min(H[0][0], H[1][0]) - fig * .3, x1 = Math.max(H[0][0], H[1][0]) + fig * .3, y0 = Math.min(H[0][1], H[1][1]) - fig * .6, y1 = Math.max(F[0], F[1]);
           const ov = document.createElementNS(NS, "svg"); ov.setAttribute("class", "rlift"); ov.setAttribute("viewBox", `${x0.toFixed(2)} ${y0.toFixed(2)} ${(x1 - x0).toFixed(2)} ${(y1 - y0).toFixed(2)}`);
-          ov.style.cssText = `position:absolute;left:${((x0 - vb.x) / vb.width * 100).toFixed(3)}%;top:${((y0 - vb.y) / vb.height * 100).toFixed(3)}%;width:${((x1 - x0) / vb.width * 100).toFixed(3)}%;height:${((y1 - y0) / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:8500;will-change:transform`;
+          ov.style.cssText = `position:absolute;left:${((x0 - vb.x) / vb.width * 100).toFixed(3)}%;top:${((y0 - vb.y) / vb.height * 100).toFixed(3)}%;width:${((x1 - x0) / vb.width * 100).toFixed(3)}%;height:${((y1 - y0) / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:80000;will-change:transform`;
           ov.appendChild(ball); w.appendChild(ov);
         } else svg.insertBefore(ball, lab || null);
         const bl = ball.querySelector(".pp-ball"), sh = ball.querySelector(".pp-shadow");

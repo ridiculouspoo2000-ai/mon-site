@@ -962,7 +962,7 @@
     $("#btn-level .lbl").textContent = LV().name;
     toastMsg(`Niveau ${LV().name} : ${["", "", "niveau standard, des choix nuancés.", "des situations fines, tout est chronométré."][st.level]} Il s’applique dès le prochain écran.`); syncLv();
   });
-  $("#btn-home").addEventListener("click", () => { Snd.click(); home(); });
+  $("#btn-home").addEventListener("click", (e) => { Snd.click(); Diag.mark({ hb: 1, hbx: Math.round(e.clientX || 0), hby: Math.round(e.clientY || 0), live: 0 }); try { const d = JSON.parse(localStorage.getItem(Diag.k) || "{}"); d.live = 0; localStorage.setItem(Diag.k, JSON.stringify(d)); } catch (x) { } Diag.btn = 1; home(); });
   // Refonte : les réglages (niveau, son, voix, animations) quittent la barre et se rangent dans un menu « Réglages ».
   // Les boutons d'origine sont déplacés tels quels (mêmes identifiants, mêmes actions, mêmes libellés d'état).
   {
@@ -6200,7 +6200,9 @@
     { pa: "pa8", kids: ["k14", "k15"], foot: [35.6, 29.8], stop: [28.6, 24.6], run: [[23.6, 24.8], [18.6, 25.2], [8.4, 24.6]], g: "wave" },
   ];
   function families(mode, staff = "nour") {
-    if (LITE || !World.el || !A.dio || reduce()) return;   // téléphone : l'accueil reste calme, sans foule animée
+    if (!World.el || !A.dio || reduce()) return;
+    // téléphone : quelques familles seulement (une voiture, deux arrivées à pied), pas la foule du lundi matin
+    const FL = LITE ? [FAMS[0], FAMS[1], FAMS[2]] : FAMS;
     const acts = World.cam.querySelector(".wacts"), DOOR = [33.0, 26.0], OUT0 = [31.4, 23.4], GATE0 = [29.0, 23.4], IN0 = [26.2, 23.9], GATE = GATE0;
     // à pied : on longe le trottoir puis le bord du parking (hors de la voie des voitures et des places)
     const SIDE = [[30.8, 29.8], [30.8, 24.4]];
@@ -6218,14 +6220,15 @@
       // jamais deux fois la même personne : si l'un d'eux est déjà sur le plan (dans la scène), cette famille ne vient pas
       if ([F.pa].concat(F.kids).some((w) => w && here(w))) { if (after) setTimeout(after, 300); return; }
       // chaque famille a son propre couloir (le portail fait plus de 4 m de large) : on ne marche pas tous dans les mêmes pas
-      const ln = [-.7, .5, 1.5, -.2, 1.0, -.5, 1.8, .2][i % 8], OUT = [OUT0[0], OUT0[1] + ln], GATE = [GATE0[0], GATE0[1] + ln], IN = [IN0[0], IN0[1] + ln * .8];
+      // le passage du portail va de y 22,35 à 24,45 (piliers de part et d'autre) : au portail, les couloirs restent dans le passage
+      const ln = [-.7, .5, 1.5, -.2, 1.0, -.5, 1.8, .2][i % 8], lg = Math.max(-.45, Math.min(.45, ln * .4)), OUT = [OUT0[0], OUT0[1] + lg], GATE = [GATE0[0], GATE0[1] + lg], IN = [IN0[0], IN0[1] + ln * .8];
       const app = F.foot ? SIDE.map(([x, y]) => [x + ln * .22, y]) : [], back = app.slice().reverse().concat([from]);
       const stop = F.stop || [GATE[0] + .4, GATE[1] + .2];
       const P = F.pa ? Life.add(Walker(F.pa, from[0], from[1], "stand")) : null; if (P) acts.appendChild(P.el);
       if (mode === "morning") {
         F.kids.forEach((kid, j) => {
           const K = Life.add(Walker(kid, from[0] - .5 - j * .4, from[1] + (F.foot ? -.2 : .3) + j * .3, "stand")); acts.appendChild(K.el);
-          const path = app.map(([x, y]) => [x + j * .35, y]).concat([[OUT[0], OUT[1] + j * .4], [GATE[0], GATE[1] + j * .4], IN]).concat(F.run.map(([x, y]) => [x - j * .5, y + j * .4]));
+          const path = app.map(([x, y]) => [x + j * .35, y]).concat([[OUT[0], OUT[1] + j * .3], [GATE[0], GATE[1] + j * .3], IN]).concat(F.run.map(([x, y]) => [x - j * .5, y + j * .4]));
           K.go(path, (F.pa ? 2.1 : 1.6) + j * .3, () => { gesture(K.el, F.g); K.el.style.transition = "opacity .8s"; setTimeout(() => { K.el.style.opacity = "0"; setTimeout(() => K.el.remove(), 900); }, 2500); }, j || F.pa ? "run" : "walk");
           if (!F.pa) setTimeout(() => gesture(host.el, "wave"), 2600);   // arrivé seul : l'équipe l'accueille d'un signe
         });
@@ -6246,7 +6249,7 @@
       }
     };
     // les voitures, l'une après l'autre
-    const cars = FAMS.map((F, i) => [F, i]).filter(([F]) => !F.foot);
+    const cars = FL.map((F) => [F, FAMS.indexOf(F)]).filter(([F]) => !F.foot);
     let ci = 0;
     const nextCar = () => {
       if (ci >= cars.length || !alive()) return;
@@ -6257,7 +6260,7 @@
     timers.push(setTimeout(nextCar, 500));
     // à pied, en parallèle, chacun à son heure
     // téléphone et tablette : moitié moins de monde à pied (chaque personnage animé coûte cher en mémoire sur iPhone)
-    FAMS.filter((F) => F.foot).filter((F, k) => !Rast.on || k % 2 === 0).forEach((F, k) => timers.push(setTimeout(() => { if (alive()) start(F, FAMS.indexOf(F), F.foot, null); }, 2200 + k * (Rast.on ? 4200 : 2700))));
+    FL.filter((F) => F.foot).forEach((F, k) => timers.push(setTimeout(() => { if (alive()) start(F, FAMS.indexOf(F), F.foot, null); }, 2200 + k * (LITE ? 4200 : 2700))));
     Life.agents.push({ t: 0, clear: () => timers.forEach(clearTimeout) });
   }
 
@@ -6863,7 +6866,7 @@
 
       <div class="hbtns"></div>
       <p class="small warn">Situations fictives, sans aucune violence montrée. Si ce sujet vous touche : 119 (moins de 18 ans), 3919 ou 116 006.</p>
-      <p class="small lic">Jeu gratuit offert par Fourmi’Action · © 2026</p>${Diag.prev ? `<p class="small diag" style="opacity:.75">La partie précédente s’est interrompue : écran « ${esc(String(Diag.prev.s || "?"))} », réplique ${Diag.prev.l | 0}, après ${Math.floor((Diag.prev.up | 0) / 60)} min ${(Diag.prev.up | 0) % 60} s · voix ${Diag.prev.v ? "oui" : "non"}, son ${Diag.prev.so ? "oui" : "non"} · ${Diag.prev.a | 0} personnages · ${Diag.prev.n | 0} éléments · zoom ${Diag.prev.z || 0}</p>` : ""}</div>
+      <p class="small lic">Jeu gratuit offert par Fourmi’Action · © 2026</p>${Diag.btn ? `<p class="small diag" style="opacity:.75">Retour à l’accueil par le bouton du logo (toucher en ${Diag.cur.hbx | 0}, ${Diag.cur.hby | 0}).</p>` : ""}${Diag.prev ? `<p class="small diag" style="opacity:.75">La partie précédente s’est interrompue : écran « ${esc(String(Diag.prev.s || "?"))} », réplique ${Diag.prev.l | 0}, après ${Math.floor((Diag.prev.up | 0) / 60)} min ${(Diag.prev.up | 0) % 60} s · voix ${Diag.prev.v ? "oui" : "non"}, son ${Diag.prev.so ? "oui" : "non"} · ${Diag.prev.a | 0} personnages · ${Diag.prev.n | 0} éléments · zoom ${Diag.prev.z || 0}</p>` : ""}</div>
 `;
     const hb = n.querySelector(".hbtns");
     // Musique et voix : toujours lancées au début d’une partie (pas de choix sur l’accueil ; on peut les couper en jeu)

@@ -449,7 +449,12 @@
   // L'inspecteur de Safari a montré que dès que Nour parle, l'iPhone redessine en continu sa bouche (sur le plan et
   // dans son visage à côté de la réplique) et ses gestes, et que la mémoire de la page grimpe alors de 60 Mo/s jusqu'au
   // rechargement. Les personnages restent vivants (respiration, regard), le texte et la voix sont inchangés.
-  const OFF = (k) => DBG.get(k) === "0" || (LITE && DBG.get(k) !== "1" && (k === "lip" || k === "gest"));
+  // Mode sûr : si Safari a déjà rechargé la page en pleine partie sur ce téléphone (journal de plantage), on coupe les
+  // animations pendant la parole et on allège le foot, automatiquement, pour toutes les parties suivantes.
+  const SAFE = (() => { try { if (!LITE) return false; const d = JSON.parse(localStorage.getItem("hh-diag") || "null"); if (d && d.live && d.ver === "c" && Date.now() - d.at < 3600e3) localStorage.setItem("hh-safe-c", "1"); return localStorage.getItem("hh-safe-c") === "1"; } catch (e) { return false; } })();
+  // Téléphone : la bouche et les gestes reviennent ; chaque personnage et chaque petit visage a son propre calque
+  // (voir lumiere.css), pour que Safari ne redessine que lui. Après un plantage, le mode sûr les recoupe.
+  const OFF = (k) => DBG.get(k) === "0" || (SAFE && DBG.get(k) !== "1" && (k === "lip" || k === "gest"));
   if (OFF("anim")) document.documentElement.classList.add("dbg-noanim");
   if (OFF("mini")) document.documentElement.classList.add("dbg-nomini");
   st.settings = { sound: true, voice: true, calm: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches };
@@ -462,7 +467,7 @@
       try {
         Object.assign(this.cur, o || {});
         const W = typeof World !== "undefined" ? World : null;
-        const d = Object.assign({}, this.cur, { up: Math.round((performance.now() - this.t0) / 1000), at: Date.now(), live: document.visibilityState === "visible" ? 1 : 0,
+        const d = Object.assign({}, this.cur, { ver: "c", up: Math.round((performance.now() - this.t0) / 1000), at: Date.now(), live: document.visibilityState === "visible" ? 1 : 0,
           v: !!(st.settings && st.settings.voice), so: !!(st.settings && st.settings.sound), n: document.getElementsByTagName("*").length,
           a: document.querySelectorAll("#world .actor, #world .walker").length, z: W && W.cv ? +W.cv.z.toFixed(1) : 0 });
         localStorage.setItem(this.k, JSON.stringify(d));
@@ -5517,7 +5522,7 @@
         const lifeW = new Set((sc.life || []).map((L) => L.who));
         for (const w of ["samia", "hugo", "yanis", "lea", "tom"]) { if (fStaff.length >= 2) break; if (!fStaff.includes(w) && !busyW.has(w) && !lifeW.has(w)) fStaff.push(w); }
         CROWD.forEach((c) => { if (fStaff.includes(c[0])) c.foot = true; });
-        football(acts, fKids.slice(0, 10), fStaff.slice(0, 2));
+        football(acts, fKids.slice(0, SAFE ? 4 : 10), fStaff.slice(0, SAFE ? 1 : 2));   // mode sûr (téléphone) : un match à 4
       }
       CROWD.forEach(([w, loop, speed, pose], i, all) => { if (busyW.has(w) || all[i].foot) return; const W = Life.loop(w, loop, { speed, pose, pause: 600 + Math.random() * 1600, gest: pose === "run" ? ["laugh", "jumpjoy", "highfive", "hop"] : /^k\d/.test(w) ? ["sway", "kick", "explain"] : ["nod", "explain", "point"] }); crowdMark(W.el, i); acts.appendChild(W.el); });
       // les scènes en cours se voient de loin : les personnes sont là, elles bougent
@@ -6917,7 +6922,7 @@
 
       <div class="hbtns"></div>
       <p class="small warn">Situations fictives, sans aucune violence montrée. Si ce sujet vous touche : 119 (moins de 18 ans), 3919 ou 116 006.</p>
-      <p class="small lic">Jeu gratuit offert par Fourmi’Action · © 2026</p>${Diag.btn ? `<p class="small diag" style="opacity:.75">Retour à l’accueil par le bouton du logo (toucher en ${Diag.cur.hbx | 0}, ${Diag.cur.hby | 0}).</p>` : ""}${Diag.prev ? `<p class="small diag" style="opacity:.75">La partie précédente s’est interrompue : écran « ${esc(String(Diag.prev.s || "?"))} », réplique ${Diag.prev.l | 0}, après ${Math.floor((Diag.prev.up | 0) / 60)} min ${(Diag.prev.up | 0) % 60} s · voix ${Diag.prev.v ? "oui" : "non"}, son ${Diag.prev.so ? "oui" : "non"} · ${Diag.prev.a | 0} personnages · ${Diag.prev.n | 0} éléments · zoom ${Diag.prev.z || 0}</p>` : ""}</div>
+      <p class="small lic">Jeu gratuit offert par Fourmi’Action · © 2026</p>${Diag.btn ? `<p class="small diag" style="opacity:.75">Retour à l’accueil par le bouton du logo (toucher en ${Diag.cur.hbx | 0}, ${Diag.cur.hby | 0}).</p>` : ""}${SAFE ? `<p class="small diag" style="opacity:.75">Mode allégé actif sur ce téléphone (après une interruption).</p>` : ""}${Diag.prev ? `<p class="small diag" style="opacity:.75">La partie précédente s’est interrompue : écran « ${esc(String(Diag.prev.s || "?"))} », réplique ${Diag.prev.l | 0}, après ${Math.floor((Diag.prev.up | 0) / 60)} min ${(Diag.prev.up | 0) % 60} s · voix ${Diag.prev.v ? "oui" : "non"}, son ${Diag.prev.so ? "oui" : "non"} · ${Diag.prev.a | 0} personnages · ${Diag.prev.n | 0} éléments · zoom ${Diag.prev.z || 0}</p>` : ""}</div>
 `;
     const hb = n.querySelector(".hbtns");
     // Musique et voix : toujours lancées au début d’une partie (pas de choix sur l’accueil ; on peut les couper en jeu)

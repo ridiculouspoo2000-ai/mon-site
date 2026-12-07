@@ -74,16 +74,17 @@ const ECHOES = {
   son: "Pour vivre une expérience ultime, activez le son de votre appareil. Voix, musique et ambiances font partie du jeu.",
   // Le narrateur se présente, puis annonce la semaine, juste avant les citations.
   intro: "Bonjour. Je serai votre narrateur pendant toute cette semaine : appelez-moi Bafaël. Cette semaine, à l’accueil de loisirs des Hautes Herbes, vous allez pouvoir proposer vos solutions face à certaines situations, inspirées de faits réels.",
+  // ordre pensé pour qu’aucune phrase ne semble répondre à celle de la petite fille (jupe)
   lines: [
     { who: "e_maman", label: "Une maman, au portail", t: "Allez, fais un bisou à tonton, ne fais pas ta timide." },
     { who: "e_papa", label: "Un papa", t: "Arrête de pleurer, t’es un garçon." },
-    { who: "e_anim", label: "Un animateur", t: "Les filles, vous rangez. Les garçons, vous portez les tables." },
-    { who: "e_fille", label: "Une petite fille, 7 ans", t: "Il… il m’a soulevé ma jupe… devant tout le monde…" },
     { who: "e_animatrice", label: "Une animatrice", t: "Ce n’est rien, c’est parce qu’il t’aime bien." },
     { who: "e_ado", label: "Un ado, 15 ans", t: "C’était pour rire. Elle sait pas rigoler." },
-    { who: "e_maman", label: "Une voisine", t: "Habillée comme ça, faut pas s’étonner." },
+    { who: "e_anim", label: "Un animateur", t: "Les filles, vous rangez. Les garçons, vous portez les tables." },
+    { who: "e_fille", label: "Une petite fille, 7 ans", t: "Il… il m’a soulevé ma jupe… devant tout le monde…" },
     { who: "e_ado_f", label: "Une adolescente, 14 ans", t: "Il m’envoie des messages tous les soirs. J’ose pas en parler." },
     { who: "e_papa", label: "Un père", t: "Ce qui se passe à la maison, ça ne regarde personne." },
+    { who: "e_maman", label: "Une voisine", t: "Habillée comme ça, faut pas s’étonner." },
     { who: "e_garcon", label: "Un petit garçon, 8 ans", t: "Il m’a dit que… que c’était notre secret." },
     { who: "e_anim", label: "Un adulte", t: "Elle invente. Elle veut juste se rendre intéressante." },
   ],

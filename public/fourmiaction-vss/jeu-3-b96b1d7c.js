@@ -538,9 +538,14 @@
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
       this.master.connect(comp).connect(c.destination);
       // réverbération douce (réponse impulsionnelle générée)
-      const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
-      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-      this.verb = c.createConvolver(); this.verb.buffer = ir;
+      // téléphone : pas de réverbération par convolution (calcul lourd et continu ; avec la voix en même temps, Safari
+      // finissait par recharger la page au bout de deux à trois minutes) : un simple écho court la remplace
+      if (LITE) { this.verb = c.createDelay(0.5); this.verb.delayTime.value = 0.16; const fb = c.createGain(); fb.gain.value = 0.25; this.verb.connect(fb).connect(this.verb); }
+      else {
+        const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+        this.verb = c.createConvolver(); this.verb.buffer = ir;
+      }
       this.wet = c.createGain(); this.wet.gain.value = 0.55; this.verb.connect(this.wet).connect(this.master);
       this.music = c.createGain(); this.music.gain.value = 0.0001; this.music.connect(this.master); this.music.connect(this.verb);
       this.sfx = c.createGain(); this.sfx.gain.value = 1; this.sfx.connect(this.master);
@@ -553,6 +558,8 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack);
       g.gain.setValueAtTime(gain, t + Math.max(attack, dur - release)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(f).connect(g).connect(dest || this.music); o.start(t); o.stop(t + dur + 0.05);
+      // chaque note jouée est débranchée dès qu'elle se tait : Safari libère alors sa mémoire (sinon elles s'accumulent)
+      o.onended = () => { try { o.disconnect(); f.disconnect(); g.disconnect(); } catch (e) { } };
     },
     tone(f, d = 0.12, type = "sine", g = 0.05, f2) {
       if (!st.settings.sound || !this.ctx) return;
@@ -560,6 +567,7 @@
       o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
       v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(v).connect(this.sfx); o.start(t); o.stop(t + d + 0.02);
+      o.onended = () => { try { o.disconnect(); v.disconnect(); } catch (e) { } };
     },
     // effets d'interface accordés sur la tonalité de l'ambiance
     root() { return (MOODS[this.mood] || MOODS.home).chords[this.bar % 4][0]; },
@@ -633,7 +641,7 @@
       const m = MOODS[this.mood] || MOODS.home, c = this.ctx, beat = 60 / m.bpm, barDur = beat * 4, t0 = c.currentTime + 0.08;
       const ch = m.chords[this.bar % m.chords.length];
       const at = this._fast ? 0.12 : 1.1; this._fast = false;
-      ch.forEach((n, i) => { this.voice(mtof(n), t0, barDur + 1.2, { wave: m.wave, gain: 0.011, attack: at, release: 1.4, cut: m.cut, detune: -6 }); this.voice(mtof(n), t0, barDur + 1.2, { wave: "sine", gain: 0.008, attack: at + .2, release: 1.4, cut: m.cut, detune: 7 }); });
+      ch.forEach((n, i) => { this.voice(mtof(n), t0, barDur + 1.2, { wave: m.wave, gain: LITE ? 0.016 : 0.011, attack: at, release: 1.4, cut: m.cut, detune: -6 }); if (!LITE) this.voice(mtof(n), t0, barDur + 1.2, { wave: "sine", gain: 0.008, attack: at + .2, release: 1.4, cut: m.cut, detune: 7 }); });   // téléphone : une seule voix par note
       this.voice(mtof(ch[0] - 12), t0, barDur * 0.9, { wave: "sine", gain: 0.022, attack: 0.08, release: 0.8, cut: 400 });
       if (m.pulse) for (let k = 0; k < 4; k += 2) { this.voice(mtof(ch[0] - 24), t0 + k * beat, 0.35, { wave: "sine", gain: 0.03, attack: 0.01, release: 0.3, cut: 200 }); }
       // battement de cœur (deux coups rapprochés) et ostinato de croches : l'adrénaline monte
@@ -644,7 +652,7 @@
         this.voice(mtof(n + 12), t0 + b * beat, d * beat + .8, { wave: "triangle", gain: 0.004, attack: 0.004, release: .8, cut: 5200 });
       });
       const scale = ch.map((n) => n + m.oct).concat(ch.map((n) => n + m.oct + 12));
-      for (let k = 0; k < 8; k++) if (Math.random() < m.arp) {
+      for (let k = 0; k < 8; k++) if (Math.random() < (LITE ? m.arp * .5 : m.arp)) {
         const n = scale[Math.floor(Math.random() * scale.length)];
         this.voice(mtof(n), t0 + k * beat / 2 + Math.random() * 0.03, 1.1, { wave: "sine", gain: 0.012 + Math.random() * 0.008, attack: 0.005, release: 1.0, cut: 3200 });
       }

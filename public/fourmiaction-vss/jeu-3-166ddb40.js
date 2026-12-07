@@ -523,7 +523,7 @@
     // Pendant une voix, la musique baisse (sans s'éteindre), puis remonte. Niveau de référence fixe : la musique qui vient
     // de démarrer (encore à zéro) n'est plus « mémorisée » à zéro, ce qui la rendait muette pendant tout le prélude.
     duck(on) {
-      this._duck = !!on; if (this._trkWant && this._trk && !this._trk.paused) this._trkFade(on ? .22 : .5);
+      this._duck = !!on; if (this._trkWant && this._trk && !this._trk.paused) this._trkFade(on ? .22 : .5); if (this.files) this._mbSet(on ? 0.2 : 0.6);
       if (!this.ctx || !this.music || !this.on) return;
       const t = this.ctx.currentTime, g = this.music.gain, n = this.natBus.gain;
       g.cancelScheduledValues(t); n.cancelScheduledValues(t);
@@ -538,13 +538,49 @@
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
       this.master.connect(comp).connect(c.destination);
       // réverbération douce (réponse impulsionnelle générée)
-      const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
-      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-      this.verb = c.createConvolver(); this.verb.buffer = ir;
+      // téléphone : pas de réverbération par convolution (calcul lourd et continu ; avec la voix en même temps, Safari
+      // finissait par recharger la page au bout de deux à trois minutes) : un simple écho court la remplace
+      if (LITE) { this.verb = c.createDelay(0.5); this.verb.delayTime.value = 0.16; const fb = c.createGain(); fb.gain.value = 0.25; this.verb.connect(fb).connect(this.verb); }
+      else {
+        const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+        this.verb = c.createConvolver(); this.verb.buffer = ir;
+      }
       this.wet = c.createGain(); this.wet.gain.value = 0.55; this.verb.connect(this.wet).connect(this.master);
       this.music = c.createGain(); this.music.gain.value = 0.0001; this.music.connect(this.master); this.music.connect(this.verb);
       this.sfx = c.createGain(); this.sfx.gain.value = 1; this.sfx.connect(this.master);
       this.natBus = c.createGain(); this.natBus.gain.value = 0.0001; this.natBus.connect(this.master);
+    },
+    // Téléphone : la musique de chaque ambiance est jouée depuis un fichier (la même musique, enregistrée depuis ce code),
+    // au lieu d'être composée note par note : sur iPhone, des milliers de petites notes finissaient par saturer la mémoire.
+    // Deux lecteurs se relaient pour les fondus enchaînés ; le volume passe par l'audio du jeu (baisse sous les voix, son coupé).
+    files: LITE, FG: {"home": 0.122, "1": 0.1184, "2": 0.1138, "3": 0.1135, "4": 0.1136, "5": 0.1148, "6": 0.1271, "stress": 0.153, "grave": 0.1171, "nostalgie": 0.1796, "end": 0.1114},
+    _mbT() { return (st.settings.sound ? 1 : 0.0001) * (this._duck ? 0.42 : 1); },
+    _mbSet(tc) { if (this.mbus) { const t = this.ctx.currentTime; this.mbus.gain.cancelScheduledValues(t); this.mbus.gain.setTargetAtTime(Math.max(0.0001, this._mbT()), t, tc || 0.3); } },
+    trackInit() {
+      if (this._tk || !this.ctx || !this.files) return;
+      const c = this.ctx; this.mbus = c.createGain(); this.mbus.gain.value = this._mbT(); this.mbus.connect(c.destination);
+      this._tk = { els: [], gs: [], cur: -1, key: null };
+      for (let i = 0; i < 2; i++) {
+        const a = new Audio(); a.loop = true; a.preload = "auto"; a.setAttribute("playsinline", "");
+        try { const sN = c.createMediaElementSource(a), g = c.createGain(); g.gain.value = 0.0001; sN.connect(g).connect(this.mbus); this._tk.els.push(a); this._tk.gs.push(g); } catch (e) { this.files = false; this._tk = null; return; }
+      }
+      // (appelé pendant un toucher : les deux lecteurs reçoivent ici le droit de jouer, pour toute la partie)
+      this._tk.els.forEach((a) => { a.src = "sons/musique-home.m4a"; const p = a.play(); if (p && p.then) p.then(() => { if (this._tk.els.indexOf(a) !== this._tk.cur) a.pause(); }).catch(() => { }); });
+    },
+    trackMood(key, fast) {
+      const T = this._tk; if (!T) return;
+      const want = key == null ? null : this.on && !(this._trkWant && this._trk && !this._trk.paused) ? (this.FG[key] ? String(key) : "home") : null;
+      if (want === T.key) return;
+      const c = this.ctx, t = c.currentTime, D = fast ? 0.25 : 0.9;
+      if (T.cur >= 0) { const k = T.cur, a = T.els[k], g = T.gs[k].gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.0001, t, D); clearTimeout(T["_p" + k]); T["_p" + k] = setTimeout(() => { if (T.cur !== k) try { a.pause(); } catch (e) { } }, D * 5000); }
+      T.key = want; if (!want) { T.cur = -1; return; }
+      const k = T.cur < 0 ? 0 : 1 - T.cur, a = T.els[k], g = T.gs[k].gain; T.cur = k; clearTimeout(T["_p" + k]);
+      const u = "sons/musique-" + want + ".m4a";
+      if (!a.src.endsWith(u)) a.src = u;
+      try { a.currentTime = 0; } catch (e) { }
+      const p = a.play(); if (p && p.catch) p.catch(() => { });
+      g.cancelScheduledValues(t); g.setValueAtTime(0.0001, t); g.setTargetAtTime(this.FG[want] || 0.12, t + 0.05, D);
     },
     voice(freq, t, dur, { wave = "sine", gain = 0.02, attack = 0.02, release = 0.4, cut = 2000, dest, detune = 0 } = {}) {
       const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
@@ -553,6 +589,8 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack);
       g.gain.setValueAtTime(gain, t + Math.max(attack, dur - release)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(f).connect(g).connect(dest || this.music); o.start(t); o.stop(t + dur + 0.05);
+      // chaque note jouée est débranchée dès qu'elle se tait : Safari libère alors sa mémoire (sinon elles s'accumulent)
+      o.onended = () => { try { o.disconnect(); f.disconnect(); g.disconnect(); } catch (e) { } };
     },
     tone(f, d = 0.12, type = "sine", g = 0.05, f2) {
       if (!st.settings.sound || !this.ctx) return;
@@ -560,6 +598,7 @@
       o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
       v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(v).connect(this.sfx); o.start(t); o.stop(t + d + 0.02);
+      o.onended = () => { try { o.disconnect(); v.disconnect(); } catch (e) { } };
     },
     // effets d'interface accordés sur la tonalité de l'ambiance
     root() { return (MOODS[this.mood] || MOODS.home).chords[this.bar % 4][0]; },
@@ -618,22 +657,23 @@
         if (!this._trk) { const a = this._trk = new Audio("sons/fin-semaine.m4a"); a.loop = true; a.preload = "auto"; a.volume = 0; }
         const a = this._trk; a.muted = !st.settings.sound; if (a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => {}); }
         this._trkFade(this._duck ? .22 : .5);
+        if (this.files) { const T = this._tk; if (T) { T.key = "__"; this.trackMood(null); } }
         if (this.ctx && this.music) { const t = this.ctx.currentTime; this.music.gain.cancelScheduledValues(t); this.music.gain.setTargetAtTime(0.0001, t, .8); }
       } catch (e) { }
     },
-    trackOff() { this._trkWant = false; if (this._trk && !this._trk.paused) { this._trkFade(0, () => this._trk.pause()); } },
+    trackOff() { const was = this._trkWant; this._trkWant = false; if (this._trk && !this._trk.paused) { this._trkFade(0, () => this._trk.pause()); } if (was && this.files && this._tk) { this._tk.key = "__"; this.trackMood(this.mood); } },
     _trkFade(v, done) {
       const a = this._trk; if (!a) return; clearInterval(this._trkI); const v0 = a.volume, t0 = performance.now(), D = 900;
       this._trkI = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / D); a.volume = Math.max(0, Math.min(1, v0 + (v - v0) * k)); if (k >= 1) { clearInterval(this._trkI); if (done) done(); } }, 60);
     },
     // ordonnanceur musical
     scheduleBar() {
-      if (!this.on || !this.ctx) return;
+      if (!this.on || !this.ctx || this.files) return;
       if (this._trkWant && this._trk && !this._trk.paused) { this.timer = setTimeout(() => this.scheduleBar(), 4000); return; }   // la bande-son joue : pas de musique générée par-dessus
       const m = MOODS[this.mood] || MOODS.home, c = this.ctx, beat = 60 / m.bpm, barDur = beat * 4, t0 = c.currentTime + 0.08;
       const ch = m.chords[this.bar % m.chords.length];
       const at = this._fast ? 0.12 : 1.1; this._fast = false;
-      ch.forEach((n, i) => { this.voice(mtof(n), t0, barDur + 1.2, { wave: m.wave, gain: 0.011, attack: at, release: 1.4, cut: m.cut, detune: -6 }); this.voice(mtof(n), t0, barDur + 1.2, { wave: "sine", gain: 0.008, attack: at + .2, release: 1.4, cut: m.cut, detune: 7 }); });
+      ch.forEach((n, i) => { this.voice(mtof(n), t0, barDur + 1.2, { wave: m.wave, gain: LITE ? 0.016 : 0.011, attack: at, release: 1.4, cut: m.cut, detune: -6 }); if (!LITE) this.voice(mtof(n), t0, barDur + 1.2, { wave: "sine", gain: 0.008, attack: at + .2, release: 1.4, cut: m.cut, detune: 7 }); });   // téléphone : une seule voix par note
       this.voice(mtof(ch[0] - 12), t0, barDur * 0.9, { wave: "sine", gain: 0.022, attack: 0.08, release: 0.8, cut: 400 });
       if (m.pulse) for (let k = 0; k < 4; k += 2) { this.voice(mtof(ch[0] - 24), t0 + k * beat, 0.35, { wave: "sine", gain: 0.03, attack: 0.01, release: 0.3, cut: 200 }); }
       // battement de cœur (deux coups rapprochés) et ostinato de croches : l'adrénaline monte
@@ -644,7 +684,7 @@
         this.voice(mtof(n + 12), t0 + b * beat, d * beat + .8, { wave: "triangle", gain: 0.004, attack: 0.004, release: .8, cut: 5200 });
       });
       const scale = ch.map((n) => n + m.oct).concat(ch.map((n) => n + m.oct + 12));
-      for (let k = 0; k < 8; k++) if (Math.random() < m.arp) {
+      for (let k = 0; k < 8; k++) if (Math.random() < (LITE ? m.arp * .5 : m.arp)) {
         const n = scale[Math.floor(Math.random() * scale.length)];
         this.voice(mtof(n), t0 + k * beat / 2 + Math.random() * 0.03, 1.1, { wave: "sine", gain: 0.012 + Math.random() * 0.008, attack: 0.005, release: 1.0, cut: 3200 });
       }
@@ -688,6 +728,7 @@
       if (key === this.mood && this.on) return;
       this.mood = key;
       if (this.on && this.ctx) this.setNature((MOODS[key] || MOODS.home).nature);
+      if (this.files && this.on) this.trackMood(key);
     },
     startAmb() {
       if (!this.ctx || !st.settings.sound) return; try { if (this.ctx.state !== "running") this.ctx.resume(); } catch (e) { } if (this.on) return;
@@ -698,17 +739,18 @@
       this.music.gain.cancelScheduledValues(t); this.music.gain.setValueAtTime(Math.max(this.music.gain.value, .35), t); this.music.gain.setTargetAtTime(1, t, 0.25);
       this.natBus.gain.cancelScheduledValues(t); this.natBus.gain.setTargetAtTime(1, t, 0.6);
       this.natKind = null; this.setNature((MOODS[this.mood] || MOODS.home).nature);
-      this._fast = true; this.scheduleBar();
+      if (this.files) { this.trackInit(); this._mbSet(); this.trackMood(this.mood, true); } else { this._fast = true; this.scheduleBar(); }
     },
     // son coupé : tout continue de jouer (musique, bande-son, ambiance), au volume zéro ; son remis : le volume remonte
     mute(m) {
       try { if (this.ctx && this.master) { const t = this.ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(m ? 0.0001 : 0.9, t, .12); } } catch (e) { }
+      try { if (this.mbus) { const t = this.ctx.currentTime; this.mbus.gain.cancelScheduledValues(t); this.mbus.gain.setTargetAtTime(m ? 0.0001 : (this._duck ? 0.42 : 1), t, .12); } } catch (e) { }
       if (this._trk) { this._trk.muted = !!m; if (!m && this._trkWant && this._trk.paused) { const p = this._trk.play(); if (p && p.catch) p.catch(() => {}); } }
     },
     stopAmb() {
       if (this._trk) this._trk.pause();
       if (!this.ctx || !this.on) return;
-      this.on = false; clearTimeout(this.timer);
+      this.on = false; clearTimeout(this.timer); if (this.files) this.trackMood(null);
       const t = this.ctx.currentTime;
       this.music.gain.setTargetAtTime(0.0001, t, 0.4); this.natBus.gain.setTargetAtTime(0.0001, t, 0.4);
       if (this.nat) clearTimeout(this.nat.t);
@@ -6967,6 +7009,6 @@
 
   applySettings();
   home();   // l'écran du son n'apparaît qu'après « Commencer », « Nouvelle partie » ou « Reprendre »
-  window.__game = { st: () => st, go, SCREENS, World, A: () => A, Mise, Voice, Lip, calm };
+  window.__game = { st: () => st, go, SCREENS, World, A: () => A, Mise, Voice, Lip, calm, Snd };
   window.__testG = (a, g) => gesture(a, g);
 })();

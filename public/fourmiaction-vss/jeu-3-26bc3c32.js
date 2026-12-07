@@ -2271,8 +2271,10 @@
         const bl = ball.querySelector(".pp-ball"), sh = ball.querySelector(".pp-shadow");
         pl.forEach((g, i) => { g.classList.add("pp-live"); g.style.setProperty("--ppT", T + "ms"); g.style.setProperty("--ppD", (i ? -T / 2 : 0) + "ms"); });
         const t0 = performance.now();
+        let fc = 0;
         const f = (now) => {
           if (!ball.isConnected) return;
+          if (LITE && (++fc % 3)) { requestAnimationFrame(f); return; }   // téléphone : la balle est redessinée 20 fois par seconde (toute la salle est repeinte à chaque fois)
           const p = ((now - t0) % T) / T, fw = p < .5, u = fw ? p * 2 : (p - .5) * 2;
           const A0 = fw ? H[0] : H[1], B0 = fw ? H[1] : H[0], ta = fw ? T0 : T1, tb = fw ? T1 : T0, ha = fw ? hA : hB, hb = fw ? hB : hA;
           const x = A0[0] + (B0[0] - A0[0]) * u, base = ta + (tb - ta) * u;   // le plateau sous la trajectoire

@@ -442,9 +442,13 @@
   // Tablettes et ordinateurs : version complète, inchangée.
   const LITE = (() => { try { return (matchMedia("(hover: none) and (pointer: coarse)").matches || /iP(hone|od)/.test(navigator.userAgent)) && Math.min(screen.width, screen.height) <= 600; } catch (e) { return false; } })();
   if (LITE) document.documentElement.classList.add("lite");
+  // Android : le flou « verre dépoli » derrière les panneaux est recalculé à chaque image sur la carte qui bouge ;
+  // sur beaucoup de téléphones Android (Galaxy Note 8…), c'est ce qui faisait tomber la fluidité : on garde le même verre, sans flou
+  try { if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("android"); } catch (e) { }
   // essais de diagnostic (iPhone) : ?lip=0 sans bouche animée, ?gest=0 sans gestes, ?cam=0 sans mouvement de caméra,
   // ?kara=0 sans surlignage des mots, ?anim=0 aucune animation sur le plan, ?mini=0 sans visage à côté des répliques
   const DBG = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new Map(); } })();
+  const LIFT = DBG.get("lift") === "1" || (LITE && DBG.get("lift") !== "0");   // téléphone : salles en calques (voir World.lift)
   // téléphone : pas de bouche animée image par image, pas de gestes pendant la parole, mots affichés d'un coup.
   // L'inspecteur de Safari a montré que dès que Nour parle, l'iPhone redessine en continu sa bouche (sur le plan et
   // dans son visage à côté de la réplique) et ses gestes, et que la mémoire de la page grimpe alors de 60 Mo/s jusqu'au
@@ -1325,7 +1329,7 @@
   document.addEventListener("click", (e) => {
     if (e.target.closest && e.target.closest(".vw")) { e.stopImmediatePropagation(); e.preventDefault(); return; }   // bouton en attente de la fin de la voix
     const b = e.target.closest && e.target.closest("#stage button, #stage .opt, #stage [role=button]"); if (!b || b.classList.contains("vg-btn")) return;
-    const sc0 = st && SCREENS[st.idx]; if (sc0 && ((sc0.type === "order" && sc0.crisis) || (sc0.type === "sort" && sc0.cats && sc0.cats.length <= 3))) return;   // épreuves chronométrées : clics rapides permis
+    const sc0 = st && SCREENS[st.idx]; if (sc0 && ((sc0.type === "order" && sc0.crisis) || (sc0.type === "sort" && sc0.cats && sc0.cats.length <= 3) || (sc0.type === "avatar" && b.closest(".tabp, .tabs, .avs, .su-genre")))) return;   // épreuves chronométrées, et l'atelier du personnage (on essaie vite plusieurs couleurs) : clics rapides permis
     const now = performance.now();
     if (now - _clk0 < 700) { e.stopImmediatePropagation(); e.preventDefault(); return; }
     _clk0 = now;
@@ -1392,8 +1396,9 @@
     if (gMode() !== _gm) { _gm = gMode(); applyGender(); }   // partie reprise, ou changement en cours de route : les accords suivent
     document.body.classList.remove("athome", "roaming");
     Flash.off();   // un flash-back ne déborde jamais sur l'écran suivant
-    if (typeof Life !== "undefined") Life.clear();   // la promenade s'arrête quand on change d'écran
     const sc = tune(SCREENS[st.idx]);
+    // la promenade s'arrête quand on change d'écran ; sauf du jour qui commence à l'arrivée de Nour : les familles continuent
+    if (typeof Life !== "undefined") Life.clear(sc.id === "intro" && SCREENS[st.idx - 1] && SCREENS[st.idx - 1].type === "chapter");
     // partie reprise après la présentation : l'horloge et le téléphone sont déjà connus
     if (!st.rev) st.rev = {};
     if (st.idx > SCREENS.findIndex((x) => x.id === "intro")) { st.rev.clock = 1; st.rev.phone = 1; }
@@ -1900,7 +1905,10 @@
       }
       this.camTo(p, z, quick ? 0 : undefined);
       // acteurs dehors
-      const acts = this.cam.querySelector(".wacts"); acts.innerHTML = "";
+      const acts = this.cam.querySelector(".wacts");
+      // les familles encore en route (même matinée) restent sur le plan : jamais de disparition d'un coup
+      const keepFam = S.room ? [] : [...acts.querySelectorAll(":scope > .fam")].filter((a) => a._w && typeof Life !== "undefined" && Life.walkers.includes(a._w) && !(S.cast || []).some(([w]) => w === a.dataset.who));
+      acts.innerHTML = ""; keepFam.forEach((a) => acts.appendChild(a));
       const stand = A.dio.stand[S.at] || A.dio.stand.ensemble, sz = (44 / A.dio.vbw) * 100 * .77;   // un peu plus petits : à l’échelle des portes et du mobilier
       if (!S.room) {
         const L = [];
@@ -2164,6 +2172,7 @@
           const at = (u) => { let r = u * LEN; for (let i = 0; i < segL.length; i++) { if (r <= segL[i] || i === segL.length - 1) { const k = Math.min(1, r / (segL[i] || 1)); return [pts_[i][0] + (pts_[i + 1][0] - pts_[i][0]) * k, pts_[i][1] + (pts_[i + 1][1] - pts_[i][1]) * k]; } r -= segL[i]; } return pts_[pts_.length - 1]; };
           const x1 = P.x, y1 = P.y, t0 = performance.now() + (who === "you" ? 650 : 150), DUR = route ? 700 + LEN * 700 : 1500 + Math.hypot(x1 - D0.x, y1 - D0.y) * 8;
           if (rg && pc) rg.classList.replace(pc, "p-walk");
+          g.dataset.walking = "1";
           g.setAttribute("transform", `translate(${D0.x},${D0.y})`); g.style.opacity = "0";
           let lastAfter = undefined;
           const place_ = (wx, wy) => {   // à sa profondeur parmi le décor
@@ -2185,7 +2194,7 @@
             else {
               g.style.opacity = ""; g.setAttribute("transform", `translate(${P.x},${P.y})`); if (rg && pc) rg.classList.replace("p-walk", pc);
               const after = [...svg.querySelectorAll(":scope > g[data-d]")].find((x) => +x.dataset.d > Pd); svg.insertBefore(g, after || null);
-              g.dispatchEvent(new Event("arrived"));
+              delete g.dataset.walking; g.dispatchEvent(new Event("arrived"));
             }
           };
           requestAnimationFrame(f);
@@ -2213,11 +2222,14 @@
       clearInterval(this._meal);
       if (S.meal && !reduce()) this._meal = setInterval(() => {
         if (!w.isConnected) return clearInterval(this._meal);
-        const kids = [...svg.querySelectorAll(":scope > .ractor.seated:not(.legL)")].filter((g) => !g.classList.contains("talking") && !g.querySelector(".rig.g-eat") && ![...(g.querySelector(".rig") || { classList: [] }).classList].some((c) => c.startsWith("g-")));
+        const kids = [...w.querySelectorAll(".ractor.seated:not(.legL)")].filter((g) => !g.classList.contains("talking") && !g.querySelector(".rig.g-eat") && ![...(g.querySelector(".rig") || { classList: [] }).classList].some((c) => c.startsWith("g-")));
         const g = kids[Math.floor(Math.random() * kids.length)];
         // face à nous : la cuillère va vraiment jusqu'à la bouche ; de dos (la bouche est cachée), on discute avec ses voisins
         if (g) { if (g.classList.contains("sitback")) { if (Math.random() < .45) gesture(g, ["nod", "laugh", "tilt"][Math.floor(Math.random() * 3)]); } else gesture(g, "eat"); }
       }, 650);
+      // téléphone : chaque personne de la salle est posée sur son propre calque (avec les meubles qui passent devant elle) :
+      // ses gestes et sa bouche ne font plus repeindre toute la salle à chaque image (beaucoup plus fluide, surtout sur Android)
+      if (LIFT) setTimeout(() => this.lift(w, svg), 60);
       // ping-pong : les deux joueurs à la table échangent vraiment (la balle va et vient, rebondit, les raquettes frappent)
       this.pingpong(w, svg);
       // les autres activités des salles se voient aussi : on cuisine, on mime, on bricole, on règle le son
@@ -2233,7 +2245,7 @@
       if (!ACT || reduce() || calm()) return;
       const tick = () => {
         if (!w.isConnected) return;
-        const L = [...svg.querySelectorAll(":scope > .ractor[data-who]:not(.legL):not(.pp-live)")].filter((g) => g.dataset.who !== "you" && !g.classList.contains("talking")
+        const L = [...w.querySelectorAll(".ractor[data-who]:not(.legL):not(.pp-live)")].filter((g) => g.dataset.who !== "you" && !g.classList.contains("talking")
           && !(Lip.cur && Lip.cur.w === g.dataset.who) && g.querySelector(".rig") && ![...g.querySelector(".rig").classList].some((c) => c.startsWith("g-")));
         const g = L[Math.floor(Math.random() * L.length)];
         if (g) gesture(g, ACT[Math.floor(Math.random() * ACT.length)]);
@@ -2241,8 +2253,45 @@
       };
       this._act = setTimeout(tick, 2200);
     },
+    // Téléphone : la salle est découpée en calques, dans l'ordre exact du dessin. Les meubles restent des calques fixes
+    // (jamais repeints) ; chaque personne a son propre petit calque, glissé entre le meuble derrière elle et celui devant elle.
+    // Ses gestes, sa bouche et sa respiration ne font plus repeindre toute la salle à chaque image. Rien n'est dupliqué :
+    // chaque meuble et chaque personne est simplement déplacé sur son calque, à sa place.
+    lift(w, svg) {
+      if (!w.isConnected || w._lifted) return;
+      const acts = [...svg.querySelectorAll(":scope > .ractor")];
+      if (acts.some((g) => g.dataset.walking)) { setTimeout(() => this.lift(w, svg), 300); return; }   // on attend que chacun soit à sa place
+      const vb = svg.viewBox && svg.viewBox.baseVal; if (!vb || !vb.width) return;
+      const R0 = svg.getBoundingClientRect(); if (!R0.width) { setTimeout(() => this.lift(w, svg), 300); return; }
+      w._lifted = 1;
+      const NS = "http://www.w3.org/2000/svg", k = Math.min(R0.width / vb.width, R0.height / vb.height), ox = R0.left + (R0.width - vb.width * k) / 2, oy = R0.top + (R0.height - vb.height * k) / 2;
+      const boxU = (el) => { const r = el.getBoundingClientRect(); if (!r.width && !r.height) return null; return { x: vb.x + (r.left - ox) / k, y: vb.y + (r.top - oy) / k, w: r.width / k, h: r.height / k }; };
+      const layer = (B, z, live) => { const ov = document.createElementNS(NS, "svg"); ov.setAttribute("class", "rlift"); ov.setAttribute("aria-hidden", "true");
+        ov.setAttribute("viewBox", `${B.x.toFixed(2)} ${B.y.toFixed(2)} ${B.w.toFixed(2)} ${B.h.toFixed(2)}`);
+        ov.style.cssText = `position:absolute;left:${((B.x - vb.x) / vb.width * 100).toFixed(3)}%;top:${((B.y - vb.y) / vb.height * 100).toFixed(3)}%;width:${(B.w / vb.width * 100).toFixed(3)}%;height:${(B.h / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:${z}${live ? ";will-change:transform" : ""}`;
+        return ov; };
+      // l'ordre du dessin : des meubles, une ou des personnes, d'autres meubles, etc.
+      const segs = [[]], who = []; let s = 0, afterAct = false;
+      [...svg.children].forEach((x) => {
+        if (x.localName === "defs" || x.localName === "style" || x.classList.contains("rlab-top")) return;
+        if (x.classList.contains("ractor")) { who.push([x, s, boxU(x)]); afterAct = true; return; }
+        if (afterAct) { s++; segs[s] = []; afterAct = false; }
+        segs[s].push(x);
+      });
+      const fr = document.createDocumentFragment();
+      for (let i = 1; i < segs.length; i++) {
+        const bx = segs[i].map(boxU).filter(Boolean); if (!bx.length) continue;
+        const x0 = Math.min(...bx.map((q) => q.x)) - 1, y0 = Math.min(...bx.map((q) => q.y)) - 1, x1 = Math.max(...bx.map((q) => q.x + q.w)) + 1, y1 = Math.max(...bx.map((q) => q.y + q.h)) + 1;
+        const ov = layer({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, 100 + i * 2); segs[i].forEach((x) => ov.appendChild(x)); fr.appendChild(ov);
+      }
+      who.forEach(([g, i, b]) => { if (!b) b = { x: vb.x, y: vb.y, w: vb.width, h: vb.height };
+        const ov = layer({ x: b.x - b.w * .45, y: b.y - b.h * .28, w: b.w * 1.9, h: b.h * 1.36 }, 100 + i * 2 + 1, true); ov.appendChild(g); fr.appendChild(ov); });
+      const lab = svg.querySelector(":scope > .rlab-top");
+      if (lab) { const ov = layer({ x: vb.x, y: vb.y, w: vb.width, h: vb.height }, 90000); ov.appendChild(lab); fr.appendChild(ov); }
+      w.appendChild(fr);
+    },
     pingpong(w, svg) {
-      const pl = [...svg.querySelectorAll(":scope > .ractor.paddle:not(.legL)")];
+      const pl = [...w.querySelectorAll(".ractor.paddle:not(.legL)")];
       if (pl.length < 2 || reduce() || calm()) return;
       const NS = "http://www.w3.org/2000/svg", T = 1500;   // un aller-retour : 1,5 s (chacun frappe toutes les 0,75 s)
       // on mesure la raquette une fois les joueurs arrivés à leur place (leur petite entrée est finie)
@@ -2267,14 +2316,18 @@
         const ball = document.createElementNS(NS, "g"); ball.setAttribute("class", "pp-ballg"); ball.setAttribute("aria-hidden", "true");
         ball.innerHTML = `<ellipse class="pp-shadow" rx="${(fig * .022).toFixed(2)}" ry="${(fig * .009).toFixed(2)}" fill="#000" opacity=".22"/><circle class="pp-ball" r="${(fig * .036).toFixed(2)}" fill="#FF8A1F" stroke="none"/>`;
         // la balle est toujours au-dessus du plateau : on la dessine par-dessus la table (jamais « à travers »)
-        const lab = svg.querySelector(":scope > .rlab-top"); svg.insertBefore(ball, lab || null);
+        const lab = svg.querySelector(":scope > .rlab-top");
+        if (LITE || LIFT) {   // téléphone : la balle a son propre petit calque (la salle n'est plus repeinte à chaque image)
+          const x0 = Math.min(H[0][0], H[1][0]) - fig * .3, x1 = Math.max(H[0][0], H[1][0]) + fig * .3, y0 = Math.min(H[0][1], H[1][1]) - fig * .6, y1 = Math.max(F[0], F[1]);
+          const ov = document.createElementNS(NS, "svg"); ov.setAttribute("class", "rlift"); ov.setAttribute("viewBox", `${x0.toFixed(2)} ${y0.toFixed(2)} ${(x1 - x0).toFixed(2)} ${(y1 - y0).toFixed(2)}`);
+          ov.style.cssText = `position:absolute;left:${((x0 - vb.x) / vb.width * 100).toFixed(3)}%;top:${((y0 - vb.y) / vb.height * 100).toFixed(3)}%;width:${((x1 - x0) / vb.width * 100).toFixed(3)}%;height:${((y1 - y0) / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:80000;will-change:transform`;
+          ov.appendChild(ball); w.appendChild(ov);
+        } else svg.insertBefore(ball, lab || null);
         const bl = ball.querySelector(".pp-ball"), sh = ball.querySelector(".pp-shadow");
         pl.forEach((g, i) => { g.classList.add("pp-live"); g.style.setProperty("--ppT", T + "ms"); g.style.setProperty("--ppD", (i ? -T / 2 : 0) + "ms"); });
         const t0 = performance.now();
-        let fc = 0;
         const f = (now) => {
           if (!ball.isConnected) return;
-          if (LITE && (++fc % 3)) { requestAnimationFrame(f); return; }   // téléphone : la balle est redessinée 20 fois par seconde (toute la salle est repeinte à chaque fois)
           const p = ((now - t0) % T) / T, fw = p < .5, u = fw ? p * 2 : (p - .5) * 2;
           const A0 = fw ? H[0] : H[1], B0 = fw ? H[1] : H[0], ta = fw ? T0 : T1, tb = fw ? T1 : T0, ha = fw ? hA : hB, hb = fw ? hB : hA;
           const x = A0[0] + (B0[0] - A0[0]) * u, base = ta + (tb - ta) * u;   // le plateau sous la trajectoire
@@ -3048,6 +3101,8 @@
       const z = dio ? dio.zones[s.key] : s;
       // la pastille « vu » se pose au centre du lieu (dans sa forme) : jamais coupée par le contour
       const cen = dio && z.pts ? (() => { const q = z.pts.split(" ").map((v) => v.split(",").map(Number)); return [q.reduce((t, v) => t + v[0], 0) / q.length, q.reduce((t, v) => t + v[1], 0) / q.length]; })() : null;
+      // (gardée dans le plan : une pastille près du bord n'est jamais coupée par le cadre)
+      if (cen) { const ax = Math.max(3.2, Math.min(96.8, z.x + cen[0] * z.w / 100)), ay = Math.max(4.5, Math.min(95.5, z.y + cen[1] * z.h / 100)); cen[0] = (ax - z.x) / z.w * 100; cen[1] = (ay - z.y) / z.h * 100; }
       const shape = dio && z.poly ? `;clip-path:polygon(${z.poly});z-index:${Math.round(z.d * 10)}${cen ? `;--bx:${cen[0].toFixed(1)}%;--by:${cen[1].toFixed(1)}%` : ""}` : "";
       const b = el("button", { class: "spot" + (dio ? " hidden-spot" : ""), type: "button", style: `left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%${shape}`, "aria-label": "Examiner : " + s.label },
         dio && z.pts ? `<svg class="zone-o" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${z.pts}"/>${z.vis ? `<path class="zv" d="${z.vis}"/>` : ""}</svg>` : `<span class="ring"></span><span class="tag">${esc(s.label)}</span>`);
@@ -3065,6 +3120,9 @@
     });
     const mapbox = el("div", { class: "mapbox" });
     mapbox.append(map, card);
+    // le nom d'un lieu au bord du plan reste entier (jamais coupé par le cadre)
+    const fitTags = () => { const W0 = map.offsetWidth; if (!W0) return; map.querySelectorAll(".spot-tag").forEach((t) => { if (t._l0 == null) t._l0 = parseFloat(t.style.left); const w = t.offsetWidth, c = Math.max(w / 2 + 6, Math.min(W0 - w / 2 - 6, t._l0 / 100 * W0)); t.style.left = (c / W0 * 100).toFixed(2) + "%"; }); };
+    requestAnimationFrame(() => requestAnimationFrame(fitTags)); setTimeout(fitTags, 600);
     const tour = dio && typeof tourGuide === "function" ? tourGuide(map) : null;   // Nour et vous, à pied sur le plan
     pannable(mapbox, map);
     // refonte : la fiche d'un lieu se referme d'un clic sur le plan (hors lieux) ou avec Échap, pour dégager les lieux qu'elle recouvre
@@ -3128,6 +3186,29 @@
       if (!timeout && Voice.busy()) { document.addEventListener("voice-idle", sayEnd, { once: true }); } else sayEnd();
       say(res.textContent);
     }
+    // la fiche d'un lieu dehors (aire de jeux, parc, potager, portail, panneau) ne le recouvre jamais : on amène le lieu
+    // dans le cadre, puis la fiche se pose dans le coin (ou en haut / en bas sur téléphone) le plus loin de lui
+    function placeCard(key) {
+      const zz = dio && dio.zones[key]; card.style.left = card.style.right = card.style.top = card.style.bottom = card.style.width = ""; card.style.position = "";
+      if (!zz) return;
+      const narrow = mapbox.clientWidth < 700;
+      if (narrow && mapbox.scrollWidth > mapbox.clientWidth) { const cx = (zz.x + zz.w / 2) / 100 * map.offsetWidth; mapbox.scrollTo({ left: Math.max(0, cx - mapbox.clientWidth / 2), behavior: reduce() ? "auto" : "smooth" }); }
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (card.hidden) return;
+        const MW = map.offsetWidth, MH = map.offsetHeight, zl = zz.x / 100 * MW, zt = zz.y / 100 * MH, zr = zl + zz.w / 100 * MW, zb = zt + zz.h / 100 * MH;
+        const sl = narrow ? Math.max(0, Math.min(mapbox.scrollWidth - mapbox.clientWidth, (zz.x + zz.w / 2) / 100 * MW - mapbox.clientWidth / 2)) : 0;
+        const vw = narrow ? mapbox.clientWidth : MW, M = 8;
+        card.style.position = "absolute"; card.style.maxHeight = "";
+        const cw = narrow ? vw - 2 * M : Math.min(380, vw - 2 * M);
+        card.style.width = cw + "px";
+        const ch = Math.min(card.offsetHeight, MH * (narrow ? .5 : .7));
+        const opts = [];
+        [M, MH - ch - M].forEach((t) => (narrow ? [sl + M] : [M, vw - cw - M]).forEach((l) => opts.push([l, t])));
+        const ov = ([l, t]) => Math.max(0, Math.min(zr, l + cw) - Math.max(zl, l)) * Math.max(0, Math.min(zb, t + ch) - Math.max(zt, t));
+        const best = opts.reduce((a, b) => (ov(b) < ov(a) - 1 ? b : a));
+        card.style.left = best[0] + "px"; card.style.top = best[1] + "px"; card.style.maxHeight = ch + "px"; card.scrollTop = 0;
+      }));
+    }
     let visitTok = 0, inRoomPanel = null, againK = -1;
     function enterRoom(s) {
       blackout(() => {
@@ -3145,7 +3226,9 @@
         inRoomPanel = el("div", { class: "panel visit-room", role: "dialog", "aria-label": s.title }, `<p class="kicker">Nour vous fait visiter</p><h3>${esc(s.title)}</h3><p>${esc(s.t)}</p>`);
         const out = btn("Ressortir", () => leaveRoom(s));
         inRoomPanel.appendChild(el("div", { class: "row" })).appendChild(out);
-        n.appendChild(inRoomPanel); out.focus({ preventScroll: true });
+        // posée sur la page elle-même (et non dans l'écran, qui bouge) : la fiche s'affiche tout de suite, sans remonter
+        document.body.appendChild(inRoomPanel); out.focus({ preventScroll: true });
+        const pnl = inRoomPanel, chk = setInterval(() => { if (!n.isConnected || !pnl.isConnected) { pnl.remove(); clearInterval(chk); } }, 400);
       });
     }
     function leaveRoom(s) {
@@ -3168,7 +3251,7 @@
         card.hidden = false; card.className = "spotcard again";
         card.innerHTML = `<p class="kicker">Déjà visité</p><h3 id="spot-t">${esc(s.title)}</h3><p class="again-say"><b>Nour</b> ${esc(line)}</p><p class="small">${esc(s.t)}</p>`;
         const c = btn("Fermer", () => { card.hidden = true; b.focus(); }, "ghost small");
-        card.appendChild(c); c.focus({ preventScroll: true }); card.scrollTop = 0;
+        card.appendChild(c); c.focus({ preventScroll: true }); card.scrollTop = 0; placeCard(s.key);
         return;
       }
       Snd.click(); if (!over) Voice.say(...VOICE_TXT.spot(s));
@@ -3203,6 +3286,7 @@
         const zz = dio && dio.zones[s.key];
         if (zz) { const mk = el("i", { "aria-hidden": "true", style: `position:absolute;left:${zz.x + zz.w / 2}%;top:${zz.y + zz.h * .75}%;width:1px;height:1px` }); map.appendChild(mk); mk.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); setTimeout(() => mk.remove(), 1500); }
       }
+      else placeCard(s.key);
       { const c2 = $(".counter", wrap); c2.classList.remove("bump"); void c2.offsetWidth; c2.classList.add("bump"); }
       // la visite ne s'arrête plus d'elle-même : on écoute Nour jusqu'au bout, puis on la termine quand on veut
     }
@@ -5141,22 +5225,22 @@
   // Passer une porte : la personne avance à travers l'embrasure et son corps disparaît peu à peu, à mesure qu'il entre
   // (le côté déjà passé s'efface le premier), au lieu de s'évanouir d'un coup devant la porte.
   const DPLANE = { dMain: ["y", 18.66], dCuis: ["y", 18.6], dSoins: ["x", 27.02], dLib: ["y", 8.2], dRad: ["y", 8.2], dSan: ["y", 8.6], dLoc: ["y", 6.4], dRef: ["y", 15.2], dAdo: ["y", 4.3] };
-  function passDoor(W, dk, ms, done) {
+  function passDoor(W, dk, ms, done, follow) {   // follow : on suit quelqu'un, sans marquer d'arrêt devant la porte
     const q = NODES[dk], P = DPLANE[dk];
     if (!q || !P || !W || reduce()) { if (W) W.el.style.opacity = "0"; if (done) done(); return; }
     // d'abord bien en face de la porte (jamais à côté, à travers le mur), puis on la franchit
-    if (Math.hypot(W.x - q[0], W.y - q[1]) > .12 && !W._aligned) { W._aligned = 1; W.go([[q[0], q[1]]], 1.3, () => passDoor(W, dk, ms, done), "walk"); return; }
+    if (Math.hypot(W.x - q[0], W.y - q[1]) > .12 && !W._aligned) { W._aligned = 1; W.go([[q[0], q[1]]], follow ? 1.7 : 1.3, () => passDoor(W, dk, ms, done, follow), "walk"); return; }
     W._aligned = 0;
     const ax = P[0] === "x" ? 0 : 1, sg = Math.sign(P[1] - q[ax]) || -1, DEEP = .55;   // une fois le seuil passé, le mur nous cache vite
     const a = [W.x, W.y], b = a.slice(); b[ax] = P[1] + sg * DEEP;
     const fa = w2f(a[0], a[1]), fb = w2f(b[0], b[1]), deg = Math.atan2(fb[0] - fa[0], -(fb[1] - fa[1])) * 180 / Math.PI;
-    W.path = null; W.entering = true; W.setPose("stand"); W.face(b); if (sg < 0) W.setBack(true);
+    W.path = null; W.entering = true; W.setPose(follow ? "walk" : "stand"); W.face(b); if (sg < 0) W.setBack(true);
     // la porte s'ouvre d'abord (battant ou vantaux coulissants), on la franchit ensuite, et elle se referme derrière nous
     const root = W.el.closest(".wcam, .map") || document, key = DOORS[dk];
     const dEl = root.querySelectorAll(dk === "dMain" ? ".dio-slide" : `.dio-door.dk-${key}`);
     dEl.forEach((d) => d.classList.add("open", "held"));
     setTimeout(() => dEl.forEach((d) => { d.classList.remove("held"); if (!d.classList.contains("dio-slide")) d.classList.remove("open"); }), (ms || 1100) + 1600);
-    const el0 = W.el, t0 = performance.now() + 380, D = ms || 1100, cross = Math.abs(P[1] - a[ax]), tot = cross + DEEP;
+    const el0 = W.el, t0 = performance.now() + (follow ? 0 : 380), D = ms || 1100, cross = Math.abs(P[1] - a[ax]), tot = cross + DEEP;
     const f = (now) => {
       if (!el0.isConnected) return;
       if (now < t0) { requestAnimationFrame(f); return; }
@@ -5210,7 +5294,7 @@
       // Nour, puis vous, passez la porte
       inside(on, key, cb) {   // cb : appelé quand les deux sont passés (on n'entre dans la salle qu'à ce moment-là)
         const dk = key && TOUR_AT[key]; let n = 0; const one = () => { if (++n === 2 && cb) setTimeout(cb, 250); };
-        [N, Y].forEach((W, i) => { if (on) setTimeout(() => { if (dk && DPLANE[dk]) passDoor(W, dk, 900, one); else { W.el.classList.add("tour-in"); setTimeout(one, 450); } }, i * 750); else { unhide(W); W.el.classList.remove("tour-in"); if (W.back) W.setBack(false); } });
+        [N, Y].forEach((W, i) => { if (on) setTimeout(() => { if (dk && DPLANE[dk]) passDoor(W, dk, 900, one, i > 0); else { W.el.classList.add("tour-in"); setTimeout(one, 450); } }, i * 520);   /* vous suivez Nour, sans vous arrêter */ else { unhide(W); W.el.classList.remove("tour-in"); if (W.back) W.setBack(false); } });
       },
       nour: N,
       isRoom: (key) => !!(TOUR_AT[key] && TOUR_AT[key] !== "gate" && A.dio.inner && A.dio.inner[key]),
@@ -5373,7 +5457,10 @@
   const Life = {
     walkers: [], raf: 0, last: 0, agents: [],
     add(w) { this.walkers.push(w); return w; },
-    clear() { this.walkers = []; this.agents.forEach((g) => { clearTimeout(g.t); if (g.clear) g.clear(); }); this.agents = []; cancelAnimationFrame(this.raf); this.raf = 0; },
+    // keep : la même scène continue (la matinée au portail) ; ceux qui sont en route (familles) poursuivent leur chemin
+    clear(keep) {
+      if (keep) { this.walkers = this.walkers.filter((w) => w.keep && w.el.isConnected); this.agents.filter((g) => !g.keep).forEach((g) => { clearTimeout(g.t); if (g.clear) g.clear(); }); this.agents = this.agents.filter((g) => g.keep); return; }
+      this.walkers = []; this.agents.forEach((g) => { clearTimeout(g.t); if (g.clear) g.clear(); }); this.agents = []; cancelAnimationFrame(this.raf); this.raf = 0; },
     wake() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.tick(t)); } },
     tick(now) {
       const dt = Math.min(.25, (now - this.last) / 1000); this.last = now; let moving = false;   // appareil lent : on rattrape le temps perdu
@@ -6078,6 +6165,8 @@
     const lay = W.querySelector(".wacts"); if (!lay) return;
     const bsz = boxOf(lay); if (!bsz) return; const LW = bsz[0], LH = bsz[1];
     const inRoom = !!W.querySelector(".inroom-w"), ghost = new Set(), hidden = [];
+    // pendant la visite, Nour marche avec vous : elle ne disparaît jamais derrière un bâtiment (il s'efface autour d'elle aussi)
+    const lead = (w) => w.who === "you" || (w.who === "nour" && W.classList.contains("tourlive"));
     W.querySelectorAll(".wacts .walker, .wacts .actor").forEach((a) => {
       // les personnes d'une scène (immobiles) sont cachées de la même façon que celles qui marchent
       if (!a._w && a._pct && !a.classList.contains("arriving")) { if (!a._ow || a._ow.p !== a._pct) { const q = f2w(a._pct[0], a._pct[1]), who = a.dataset.who; a._ow = { p: a._pct, x: q[0], y: q[1], who, h: KIDS.has(who) || /^[kt]\d/.test(who) ? 1.4 : 1.7 }; } }
@@ -6095,20 +6184,20 @@
         a.classList.remove("behind", "partial"); if (a._cut) { a._cut = 0; a.style.clipPath = ""; } if (w.zb != null && w.place) { w.zb = null; w.place(); } return;
       }
       let lo = 0, hi = Hw; if (inPoly(P2(w.x, w.y, Hw), hit.poly)) lo = Hw; else for (let it = 0; it < 7; it++) { const m = (lo + hi) / 2; if (inPoly(P2(w.x, w.y, m), hit.poly)) lo = m; else hi = m; }
-      w._hid = lo / Hw; w._hitP = hit.poly;
+      w._hid = lo / Hw; w._hitP = hit.poly; w._hitK = hit.k;
       // le halo (bâtiment rendu transparent) n'existe qu'autour de vous : les autres, même ceux d'une scène à vivre, ne se
       // montrent à travers le toit que lorsque vous passez à côté, puis disparaissent quand vous vous éloignez
-      if (w.who === "you" && hit.k && A.dio.lids[hit.k]) ghost.add(hit.k);
+      if (lead(w) && hit.k && A.dio.lids[hit.k]) ghost.add(hit.k);
       hidden.push([a, hit]);
     });
     // le halo reste allumé un court instant après qu'on a quitté l'arrière du bâtiment (pas de clignotement à la limite)
     { const now = performance.now(), GH = W._gh || (W._gh = {}); ghost.forEach((k) => (GH[k] = now)); Object.keys(GH).forEach((k) => { if (now - GH[k] < 450) ghost.add(k); else delete GH[k]; }); }
     // le halo : autour de vous (ou de la personne de la scène), en pixels du calque
     const HALO = {};
-    hidden.forEach(([a, hit]) => { const w = a._w || a._ow; if (!ghost.has(hit.k) || w.who !== "you" || HALO[hit.k]) return; const bx = boxIn(a); if (!bx) return;
+    hidden.forEach(([a, hit]) => { const w = a._w || a._ow; if (!ghost.has(hit.k) || !lead(w) || HALO[hit.k]) return; const bx = boxIn(a); if (!bx) return;
       const hpx = bx.h / 100 * LH; HALO[hit.k] = [(bx.l + bx.w / 2) / 100 * LW, (bx.t + bx.h * .55) / 100 * LH, Math.max(44, hpx * 1.55)]; });
     { const LH0 = W._lastHalo || (W._lastHalo = {}); ghost.forEach((k) => { if (HALO[k]) LH0[k] = HALO[k]; else if (LH0[k]) HALO[k] = LH0[k]; }); Object.keys(LH0).forEach((k) => { if (!ghost.has(k)) delete LH0[k]; }); }
-    hidden.forEach(([a, hit]) => { const w = a._w || a._ow, k = hit.k, me = w.who === "you";
+    hidden.forEach(([a, hit]) => { const w = a._w || a._ow, k = hit.k, me = lead(w);
       if (me && ghost.has(k)) { if (a._mk) { a._mk = ""; a.style.webkitMaskImage = a.style.maskImage = ""; } a.classList.remove("behind", "partial"); if (a._cut) { a._cut = 0; a.style.clipPath = ""; } return; }
       const bx = boxIn(a); if (!bx) return;
       const px = bx.l / 100 * LW, py = bx.t / 100 * LH, pw = bx.w / 100 * LW, ph = bx.h / 100 * LH, H = HALO[k];
@@ -6227,6 +6316,9 @@
   function Car(dx0) {
     const all = World.cam.querySelectorAll(".dio-ov.dio-car"), src = all[(Car.n = (Car.n || 0) + 1) % (all.length || 1)]; if (!src) return null;   // un modèle différent à chaque voiture
     const c = src.cloneNode(true); c.classList.remove("dio-car", "dio-cv1", "dio-cv2"); c.classList.add("dio-car2");
+    // ses propres dégradés (vitres) : le modèle d'origine est caché, et certains navigateurs (Android) ne dessinent pas un
+    // dégradé pris dans un dessin caché : le pare-brise devenait transparent
+    { const sfx = "-c" + Car.n; c.querySelectorAll("[id]").forEach((d) => { const o = d.id; d.id = o + sfx; c.querySelectorAll(`[fill="url(#${o})"],[stroke="url(#${o})"]`).forEach((u) => { if (u.getAttribute("fill") === `url(#${o})`) u.setAttribute("fill", `url(#${o + sfx})`); if (u.getAttribute("stroke") === `url(#${o})`) u.setAttribute("stroke", `url(#${o + sfx})`); }); }); }
     const L0 = parseFloat(src.style.left), T0 = parseFloat(src.style.top);
     const C = { el: c, dx: dx0, place() { const ox = this.dx * PJ[2] / PJ[6] * 100, oy = this.dx * PJ[3] / PJ[7] * 100; c.style.left = (L0 + ox) + "%"; c.style.top = (T0 + oy) + "%"; c.style.zIndex = zOf(33.7 + this.dx, 28.5) + 2;
       // les roues tournent avec le trajet parcouru (sans glisser : angle = distance / rayon)
@@ -6264,12 +6356,20 @@
     const acts = World.cam.querySelector(".wacts"), DOOR = [33.0, 26.0], OUT0 = [31.4, 23.4], GATE0 = [29.0, 23.4], IN0 = [26.2, 23.9], GATE = GATE0;
     // à pied : on longe le trottoir puis le bord du parking (hors de la voie des voitures et des places)
     const SIDE = [[30.8, 29.8], [30.8, 24.4]];
+    // la même matinée qui continue (écran du jour → arrivée de Nour) : les familles déjà en route poursuivent leur chemin
+    // et repartent d'elles-mêmes ; on ne fait que remettre quelqu'un de l'équipe au portail
+    const cur = families.cur;
+    if (mode === "morning" && cur && cur.mode === "morning" && Life.agents.includes(cur.ag) && World.el.classList.contains("on")) {
+      if (World.cam.querySelector(`.actor[data-who="${staff}"], .walker[data-who="${staff}"]`)) staff = staff === "jade" ? "kevin" : "jade";
+      const h = Life.add(Walker(staff, 27.6, 22.6, "stand")); World.cam.querySelector(".wacts").appendChild(h.el); h.face([29.0, 23.4]); cur.setHost(h);
+      return;
+    }
     World.cam.querySelectorAll(".dio-car2").forEach((x) => x.remove());
     // une seule série de voitures à la fois : un nouvel appel arrête la précédente (sinon deux voitures se croisent)
     const tok = families.tok = {};
     // jamais deux fois la même personne à l'écran : si Nour est déjà dans la scène, c'est Jade qui accueille au portail
     if (World.cam.querySelector(`.actor[data-who="${staff}"], .walker[data-who="${staff}"]`)) staff = staff === "jade" ? "kevin" : "jade";
-    const host = Life.add(Walker(staff, 27.6, 22.6, "stand")); acts.appendChild(host.el); host.face(GATE);
+    let host = Life.add(Walker(staff, 27.6, 22.6, "stand")); acts.appendChild(host.el); host.face(GATE);
     // sur le parvis, des parents s'arrêtent devant le panneau d'affichage pour lire les informations
     [["pa5", 32.9, 20.4], ["pa6", 32.4, 21.6]].forEach(([w, x, y]) => { if (mode === "morning") return; const R0 = Life.idle(w, x, y, ["chin", "nod", "point", "weight"], { back: true }); acts.appendChild(R0.el); });
     const timers = [], alive = () => World.el.classList.contains("on") && families.tok === tok;
@@ -6282,12 +6382,12 @@
       const ln = [-.7, .5, 1.5, -.2, 1.0, -.5, 1.8, .2][i % 8], lg = Math.max(-.45, Math.min(.45, ln * .4)), OUT = [OUT0[0], OUT0[1] + lg], GATE = [GATE0[0], GATE0[1] + lg], IN = [IN0[0], IN0[1] + ln * .8];
       const app = F.foot ? SIDE.map(([x, y]) => [x + ln * .22, y]) : [], back = app.slice().reverse().concat([from]);
       const stop = F.stop || [GATE[0] + .4, GATE[1] + .2];
-      const P = F.pa ? Life.add(Walker(F.pa, from[0], from[1], "stand")) : null; if (P) acts.appendChild(P.el);
+      const P = F.pa ? Life.add(Walker(F.pa, from[0], from[1], "stand")) : null; if (P) { P.keep = 1; P.el.classList.add("fam"); acts.appendChild(P.el); }
       if (mode === "morning") {
         F.kids.forEach((kid, j) => {
-          const K = Life.add(Walker(kid, from[0] - .5 - j * .4, from[1] + (F.foot ? -.2 : .3) + j * .3, "stand")); acts.appendChild(K.el);
+          const K = Life.add(Walker(kid, from[0] - .5 - j * .4, from[1] + (F.foot ? -.2 : .3) + j * .3, "stand")); K.keep = 1; K.el.classList.add("fam"); acts.appendChild(K.el);
           const path = app.map(([x, y]) => [x + j * .35, y]).concat([[OUT[0], OUT[1] + j * .3], [GATE[0], GATE[1] + j * .3], IN]).concat(F.run.map(([x, y]) => [x - j * .5, y + j * .4]));
-          K.go(path, (F.pa ? 2.1 : 1.6) + j * .3, () => { gesture(K.el, F.g); K.el.style.transition = "opacity .8s"; setTimeout(() => { K.el.style.opacity = "0"; setTimeout(() => K.el.remove(), 900); }, 2500); }, j || F.pa ? "run" : "walk");
+          K.go(path, (F.pa ? 2.1 : 1.6) + j * .3, () => gesture(K.el, F.g), j || F.pa ? "run" : "walk");   // arrivé : il reste dans la cour (plus de fondu)
           if (!F.pa) setTimeout(() => gesture(host.el, "wave"), 2600);   // arrivé seul : l'équipe l'accueille d'un signe
         });
         if (!P) { if (after) setTimeout(after, 4000); return; }
@@ -6319,7 +6419,9 @@
     // à pied, en parallèle, chacun à son heure
     // téléphone et tablette : moitié moins de monde à pied (chaque personnage animé coûte cher en mémoire sur iPhone)
     FL.filter((F) => F.foot).forEach((F, k) => timers.push(setTimeout(() => { if (alive()) start(F, FAMS.indexOf(F), F.foot, null); }, 2200 + k * 2700)));
-    Life.agents.push({ t: 0, clear: () => timers.forEach(clearTimeout) });
+    const ag = { t: 0, keep: 1, clear: () => timers.forEach(clearTimeout) };
+    Life.agents.push(ag);
+    families.cur = { mode, ag, setHost: (h) => { host = h; } };
   }
 
   // La nuit, entre deux journées. Sur le plan, le soleil se couche et les lumières s'allument dans les salles ;
@@ -6992,6 +7094,8 @@
       const root = B.mk("spr rigd " + (svg.getAttribute("class") || ""));
       if (vb && vb.width) root.style.aspectRatio = `${vb.width} / ${vb.height}`;
       root.setAttribute("aria-hidden", "true");
+      // comme le dessin d'origine : un buste (pastille, en-tête) reste coupé à son cadre, jamais le corps entier qui déborde
+      if (cs.overflow !== "visible") root.style.overflow = "hidden";
       const W = parseFloat(cs.width) || r.width, H = parseFloat(cs.height) || r.height;
       const fit = (w, h) => { if (vb && vb.width) { const k = Math.min(w / vb.width, h / vb.height); inner.style.transform = `translate(${(w - vb.width * k) / 2}px,${(h - vb.height * k) / 2}px) scale(${k}) translate(${-vb.x}px,${-vb.y}px)`; } };
       fit(W, H);

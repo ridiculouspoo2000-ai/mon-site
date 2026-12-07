@@ -442,6 +442,12 @@
   // Tablettes et ordinateurs : version complète, inchangée.
   const LITE = (() => { try { return (matchMedia("(hover: none) and (pointer: coarse)").matches || /iP(hone|od)/.test(navigator.userAgent)) && Math.min(screen.width, screen.height) <= 600; } catch (e) { return false; } })();
   if (LITE) document.documentElement.classList.add("lite");
+  // essais de diagnostic (iPhone) : ?lip=0 sans bouche animée, ?gest=0 sans gestes, ?cam=0 sans mouvement de caméra,
+  // ?kara=0 sans surlignage des mots, ?anim=0 aucune animation sur le plan, ?mini=0 sans visage à côté des répliques
+  const DBG = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new Map(); } })();
+  const OFF = (k) => DBG.get(k) === "0";
+  if (OFF("anim")) document.documentElement.classList.add("dbg-noanim");
+  if (OFF("mini")) document.documentElement.classList.add("dbg-nomini");
   st.settings = { sound: true, voice: true, calm: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
   // Journal de plantage : où en était la partie (écran, réplique, durée, voix, nombre de personnages). Si la page se
@@ -805,6 +811,7 @@
       this.targets(it.w, it.e).forEach((x) => { if (!this.els.includes(x)) { x.classList.add(sim ? "lipsim" : "lip"); if (!sim) x.style.setProperty("--mo", this.mo.toFixed(2)); this.els.push(x); } });
     },
     frame(it, t) {
+      if (OFF("lip")) return;
       if (this.cur !== it) return;
       if ((this._fc = (this._fc || 0) + 1) % 8 === 0) this.refresh(false);
       if (!this.els.length) return;
@@ -928,7 +935,8 @@
       const f = () => {
         const it = this._cur; if (!it || !this.el || this.el.paused) return;
         if (it.on) Lip.frame(it, this.el.currentTime);
-        const d = it.e && audDur(this.el, it.e.textContent); if (d) {
+        if (OFF("kara") && it.e && !it._ka) { it._ka = 1; it.e.querySelectorAll(".wd").forEach((w) => w.classList.add("sp")); }
+        const d = !OFF("kara") && it.e && audDur(this.el, it.e.textContent); if (d) {
           const ws = it.e.querySelectorAll(".wd");
           if (!it.cum || it.cum.length !== ws.length) { let c = 0; const L = [...ws].map((w) => (c += w.textContent.replace(/[^A-Za-zÀ-ÿ0-9]/g, "").length + 1.2)); it.cum = L.map((x) => x / c); }
           const f0 = Math.min(1, (this.el.currentTime / d) * 1.03);
@@ -2387,6 +2395,7 @@
       const pool = emo === "angry" ? ["fist", "point", "stomp", "hips", "chop", "wag"] : emo === "sad" ? ["downcast", "cover", "hug", "fidget", "lookaway", "chest"] : emo === "big" ? ["raise", "laugh", "thumb", "open", "clap", "lift", "spread"] : emo === "o" ? ["stepback", "raise", "open", "earcup"] : gestPool(who, text || ""), others = [...this.el.querySelectorAll(".actor[data-who], .ractor[data-who]")].filter((a) => a.dataset.who !== who);
       let last = "", n = 0;
       const step = () => {
+        if (OFF("gest")) return;
         if (!els.some((a) => a.classList.contains("talking"))) return;
         // jamais deux fois de suite le même geste pour une même personne, même d'une réplique à l'autre
         const H = (World._gh = World._gh || {}), hist = (H[who] = H[who] || []);
@@ -2946,7 +2955,7 @@
       if (L.reveal) { st.rev = st.rev || {}; st.rev[L.reveal] = 1; save(); hud(true); dayclock(sc); const t = L.reveal === "clock" ? DC.el : $("#btn-phone"); if (t) { t.classList.remove("revealed"); void t.offsetWidth; t.classList.add("revealed"); } }
       say((nm ? nm + " : " : "") + L.t);
       // un zoom doux sur l'échange (Nour qui vous accueille)
-      if (L.zoom && World.cam && World.cv && !calm()) {
+      if (L.zoom && World.cam && World.cv && !calm() && !OFF("cam")) {
         const pos = (w) => { const a = World.cam.querySelector(`.actor[data-who="${w}"]`); if (!a || !a.style.left) return null; return [parseFloat(a.style.left) / 100, parseFloat(a.style.top) / 100 - .012]; };
         const P = [L.who, "you"].map(pos).filter(Boolean);
         if (P.length) { const x = P.reduce((t, q) => t + q[0], 0) / P.length, y = P.reduce((t, q) => t + q[1], 0) / P.length; World.camTo({ x, y }, LITE ? World.cv.z : Math.min(Rast.on ? 3 : 4.6, World.cv.z * 1.4), 1800);   /* téléphone : on recadre sans zoomer davantage */ }
@@ -6922,7 +6931,7 @@
     const allOn = () => { st.settings.sound = true; st.settings.voice = true; applySettings(); save(); };
     // l'écran « Activez le son » vient après le clic de lancement (jamais avant, sur l'accueil)
     // dans l'ordre : le son, puis animatrice ou animateur (avant toute parole qui vous désigne), puis la partie
-    const launch = (go2) => soundGate((on) => { if (on) allOn(); else { st.settings.sound = false; st.settings.voice = false; applySettings(); save(); } begin(); fsGate(() => go2()); });
+    const launch = (go2) => soundGate((on) => { if (on) allOn(); else { st.settings.sound = false; st.settings.voice = false; applySettings(); save(); } begin(); fsGate(() => { const gi = DBG.get("go") ? SCREENS.findIndex((x) => x.id === DBG.get("go")) : -1; if (gi > 0) { if (!st.name) st.name = "Camille"; go(gi); } else go2(); }); });   // ?go=intro : essai direct d'un écran
     st.settings.sound = true; st.settings.voice = true;
     if (canResume) {
       const sc = SCREENS[prev.idx];

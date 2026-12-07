@@ -449,7 +449,7 @@
   // L'inspecteur de Safari a montré que dès que Nour parle, l'iPhone redessine en continu sa bouche (sur le plan et
   // dans son visage à côté de la réplique) et ses gestes, et que la mémoire de la page grimpe alors de 60 Mo/s jusqu'au
   // rechargement. Les personnages restent vivants (respiration, regard), le texte et la voix sont inchangés.
-  const OFF = (k) => DBG.get(k) === "0" || (LITE && DBG.get(k) !== "1" && (k === "lip" || k === "gest" || k === "kara"));
+  const OFF = (k) => DBG.get(k) === "0" || (LITE && DBG.get(k) !== "1" && (k === "lip" || k === "gest"));
   if (OFF("anim")) document.documentElement.classList.add("dbg-noanim");
   if (OFF("mini")) document.documentElement.classList.add("dbg-nomini");
   st.settings = { sound: true, voice: true, calm: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches };

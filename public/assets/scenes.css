@@ -190,3 +190,7 @@ html.ap-scenes .sc-hero2 .h2-photo{clip-path:circle(0% at 50% 45%)}
 /* accueil : le nom de l'association, en petit, en tête du grand titre (il fait partie du titre pour les moteurs de recherche) */
 .sc-hero2 h1 .h2-brand{display:block;margin:0 0 .9em;font:700 13px/1.4 'Inter',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#C7581E;-webkit-text-fill-color:#C7581E}
 @media (max-width:760px){.sc-hero2 h1 .h2-brand{font-size:12px;margin-bottom:.8em}}
+/* le slogan est toujours là dès l'arrivée : même si la page tarde à finir de charger (photos, polices), le grand titre
+   apparaît au plus tard au bout d'un tiers de seconde ; les mots en couleur se remplissent ensuite en descendant */
+@keyframes h2-show{to{opacity:1}}
+@media(min-width:901px){html.ap-scenes .sc-hero2:not(.h2-ready) h1{animation:h2-show .01s linear .3s forwards}}

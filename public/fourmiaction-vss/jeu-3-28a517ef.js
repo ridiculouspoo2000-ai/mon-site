@@ -448,6 +448,7 @@
   // essais de diagnostic (iPhone) : ?lip=0 sans bouche animée, ?gest=0 sans gestes, ?cam=0 sans mouvement de caméra,
   // ?kara=0 sans surlignage des mots, ?anim=0 aucune animation sur le plan, ?mini=0 sans visage à côté des répliques
   const DBG = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new Map(); } })();
+  const ANDROID = (() => { try { return /Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
   const LIFT = DBG.get("lift") === "1" || (LITE && DBG.get("lift") !== "0");   // téléphone : salles en calques (voir World.lift)
   // téléphone : pas de bouche animée image par image, pas de gestes pendant la parole, mots affichés d'un coup.
   // L'inspecteur de Safari a montré que dès que Nour parle, l'iPhone redessine en continu sa bouche (sur le plan et
@@ -1839,6 +1840,9 @@
     show(S, sc) {
       this.init(); if (!this.el) return;
       this._props = (S && S.props) || {};   // les objets de la scène : le ballon, le téléphone, la feuille… dans la main de qui les tient
+      // en salle des animateurs, quand Nour vous pose des questions : elle a sa feuille, elle note vos réponses
+      if (S && S.room === "equipe" && sc && sc.type !== "chapter" && (S.cast || []).some(([w, , p]) => w === "nour" && p !== "point") && !this._props.nour) {
+        this._props = Object.assign({}, this._props, { nour: "clip" }); }
       if (sc) { this._sc = sc; this._moods = {}; (S && S.cast || []).forEach(([w, , p, md]) => { const m = moodFor(w, p, md); if (m) this._moods[w] = m; }); }
       // la vie autour de la conversation : de temps en temps, un parent ou un enfant fait un geste qui lui ressemble
       clearInterval(this._amb);
@@ -2147,7 +2151,7 @@
         const g = document.createElementNS(NS, "g"), seat = P.sit && R0 ? sitPose(who, P) : null;
         g.setAttribute("class", "ractor" + (pose === "pingpong" ? " paddle" : "") + (P.bk ? " isback" : "") + (seat ? " seated" + (P.fc === "-y" || P.fc === "-x" ? " sitback" : "") : ""));
         g.dataset.who = who; g.setAttribute("transform", `translate(${P.x},${seat ? (P.y + seat.dy).toFixed(2) : P.y})`);
-        if ((S.props || {})[who]) g.classList.add("pp-" + S.props[who]);
+        { const PR = Object.assign({}, S.props || {}, this._props || {}); if (PR[who]) g.classList.add("pp-" + PR[who]); }
         if (seat) g.setAttribute("style", seat.css);
         g.innerHTML = `<g class="rmove" style="animation-delay:${(0.2 + k * 0.22).toFixed(2)}s"><g class="rbody" style="animation-delay:-${(Math.random() * 3.8).toFixed(2)}s;animation-duration:${(3.4 + Math.random() * .9).toFixed(2)}s"><g transform="scale(${seat && seat.flip ? "-.96,.96" : R0 ? .96 : .84})">${R0 || m[ps] || m.stand}</g></g></g>`;
         if (who === "you") youLab = [P.x, P.y];
@@ -2232,6 +2236,11 @@
       if (LIFT) setTimeout(() => this.lift(w, svg), 60);
       // ping-pong : les deux joueurs à la table échangent vraiment (la balle va et vient, rebondit, les raquettes frappent)
       this.pingpong(w, svg);
+      // assis à une table, chacun s'occupe de ce qui est devant lui (construire en briques, faire le puzzle, régler la console,
+      // éplucher…) : un geste continu des deux mains, chacun à son rythme, dès qu'on entre dans la salle
+      if (!reduce() && !calm()) w.querySelectorAll(".ractor.seated:not(.legL):not(.sitback)").forEach((g) => {
+        if (g.dataset.who === "you" || [...g.classList].some((c) => c.startsWith("pp-"))) return;
+        g.classList.add("busy"); g.style.setProperty("--bzD", (-Math.random() * 2.6).toFixed(2) + "s"); g.style.setProperty("--bzT", (2.2 + Math.random() * .9).toFixed(2) + "s"); });
       // les autres activités des salles se voient aussi : on cuisine, on mime, on bricole, on règle le son
       this.activity(w, svg, room);
       // on entre dans la salle pendant que quelqu'un parle (la visite : Nour décrit la salle) : sa bouche et ses gestes continuent ici
@@ -2245,7 +2254,7 @@
       if (!ACT || reduce() || calm()) return;
       const tick = () => {
         if (!w.isConnected) return;
-        const L = [...w.querySelectorAll(".ractor[data-who]:not(.legL):not(.pp-live)")].filter((g) => g.dataset.who !== "you" && !g.classList.contains("talking")
+        const L = [...w.querySelectorAll(".ractor[data-who]:not(.legL):not(.pp-live):not(.busy)")].filter((g) => g.dataset.who !== "you" && !g.classList.contains("talking")
           && !(Lip.cur && Lip.cur.w === g.dataset.who) && g.querySelector(".rig") && ![...g.querySelector(".rig").classList].some((c) => c.startsWith("g-")));
         const g = L[Math.floor(Math.random() * L.length)];
         if (g) gesture(g, ACT[Math.floor(Math.random() * ACT.length)]);
@@ -2268,7 +2277,9 @@
       const boxU = (el) => { const r = el.getBoundingClientRect(); if (!r.width && !r.height) return null; return { x: vb.x + (r.left - ox) / k, y: vb.y + (r.top - oy) / k, w: r.width / k, h: r.height / k }; };
       const layer = (B, z, live) => { const ov = document.createElementNS(NS, "svg"); ov.setAttribute("class", "rlift"); ov.setAttribute("aria-hidden", "true");
         ov.setAttribute("viewBox", `${B.x.toFixed(2)} ${B.y.toFixed(2)} ${B.w.toFixed(2)} ${B.h.toFixed(2)}`);
-        ov.style.cssText = `position:absolute;left:${((B.x - vb.x) / vb.width * 100).toFixed(3)}%;top:${((B.y - vb.y) / vb.height * 100).toFixed(3)}%;width:${(B.w / vb.width * 100).toFixed(3)}%;height:${(B.h / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:${z}${live ? ";will-change:transform" : ""}`;
+        // Android : aucun calque graphique en plus (sur ces téléphones, trop de calques font clignoter murs et visages) ;
+        // seule la personne est redessinée, sans toute la salle. iPhone : un calque par personne (le plus fluide)
+        ov.style.cssText = `position:absolute;left:${((B.x - vb.x) / vb.width * 100).toFixed(3)}%;top:${((B.y - vb.y) / vb.height * 100).toFixed(3)}%;width:${(B.w / vb.width * 100).toFixed(3)}%;height:${(B.h / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:${z}${live && !ANDROID ? ";will-change:transform" : ""}`;
         return ov; };
       // l'ordre du dessin : des meubles, une ou des personnes, d'autres meubles, etc.
       const segs = [[]], who = []; let s = 0, afterAct = false;
@@ -2294,8 +2305,10 @@
       const pl = [...w.querySelectorAll(".ractor.paddle:not(.legL)")];
       if (pl.length < 2 || reduce() || calm()) return;
       const NS = "http://www.w3.org/2000/svg", T = 1500;   // un aller-retour : 1,5 s (chacun frappe toutes les 0,75 s)
-      // on mesure la raquette une fois les joueurs arrivés à leur place (leur petite entrée est finie)
-      setTimeout(() => {
+      // on mesure la raquette une fois les joueurs arrivés à leur place (leur petite entrée est finie) ; en entrant après
+      // l'écran noir, ils sont déjà à leur place : l'échange a déjà commencé quand la salle apparaît (aucun temps mort)
+      const later = (fn) => (w.classList.contains("instant") ? requestAnimationFrame(() => requestAnimationFrame(fn)) : setTimeout(fn, 1600));
+      later(() => {
         if (!w.isConnected) return;
         // écran → coordonnées du dessin, d'après la boîte de la salle et son viewBox (Safari ignore le zoom de la caméra
         // dans getScreenCTM : la balle partait alors hors de la table, invisible)
@@ -2320,7 +2333,7 @@
         if (LITE || LIFT) {   // téléphone : la balle a son propre petit calque (la salle n'est plus repeinte à chaque image)
           const x0 = Math.min(H[0][0], H[1][0]) - fig * .3, x1 = Math.max(H[0][0], H[1][0]) + fig * .3, y0 = Math.min(H[0][1], H[1][1]) - fig * .6, y1 = Math.max(F[0], F[1]);
           const ov = document.createElementNS(NS, "svg"); ov.setAttribute("class", "rlift"); ov.setAttribute("viewBox", `${x0.toFixed(2)} ${y0.toFixed(2)} ${(x1 - x0).toFixed(2)} ${(y1 - y0).toFixed(2)}`);
-          ov.style.cssText = `position:absolute;left:${((x0 - vb.x) / vb.width * 100).toFixed(3)}%;top:${((y0 - vb.y) / vb.height * 100).toFixed(3)}%;width:${((x1 - x0) / vb.width * 100).toFixed(3)}%;height:${((y1 - y0) / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:80000;will-change:transform`;
+          ov.style.cssText = `position:absolute;left:${((x0 - vb.x) / vb.width * 100).toFixed(3)}%;top:${((y0 - vb.y) / vb.height * 100).toFixed(3)}%;width:${((x1 - x0) / vb.width * 100).toFixed(3)}%;height:${((y1 - y0) / vb.height * 100).toFixed(3)}%;overflow:visible;pointer-events:none;z-index:80000${ANDROID ? "" : ";will-change:transform"}`;
           ov.appendChild(ball); w.appendChild(ov);
         } else svg.insertBefore(ball, lab || null);
         const bl = ball.querySelector(".pp-ball"), sh = ball.querySelector(".pp-shadow");
@@ -2338,7 +2351,7 @@
           requestAnimationFrame(f);
         };
         requestAnimationFrame(f);
-      }, 1600);
+      });
     },
     // aux sanitaires, pendant la scène, des enfants vont et viennent : on entre, on ressort, la vie continue
     passage(w, svg, IN, S) {
@@ -2369,8 +2382,8 @@
         if (cur.room !== room) {
           cur.room = room; const im = new Image(); im.className = "wlid hole"; im.alt = "";
           Object.assign(im.style, { left: cur.h.style.left, top: cur.h.style.top, width: cur.h.style.width, aspectRatio: cur.h.style.aspectRatio });
-          Rast.load(im, holeSrc, this.lw(G)).catch(() => {}).then(() => { if (this.lid !== cur) return; host.insertBefore(im, cur.h); cur.h.remove(); cur.h = im; im.classList.add("ready"); this.people(room, S); });
-        } else this.people(room, S);
+          Rast.load(im, holeSrc, this.lw(G)).catch(() => {}).then(() => { if (this.lid !== cur) return; host.insertBefore(im, cur.h); cur.h.remove(); cur.h = im; im.classList.add("ready"); this.people(room, S); this._roomOk = room; });
+        } else { this.people(room, S); this._roomOk = room; }
         return;
       }
       const Q = this._quickRoof || reduce();
@@ -2388,10 +2401,14 @@
       const L = A.dio.lids[G], pos = `left:${L.l}%;top:${L.t}%;width:${L.w}%;aspect-ratio:${L.r}`;
       const h = el("img", { class: "wlid hole" + (Q ? " instant" : ""), alt: "", style: pos }), t = el("img", { class: "wlid top" + (Q ? " instant" : ""), alt: "", style: pos });
       host.appendChild(h); host.appendChild(t); const me = this.lid = { G, room, h, t };
+      // pendant l'écran noir : il ne se lève qu'une fois la salle prête (jamais l'image du bâtiment fermé entre-temps)
+      const readyRes = () => { this._roomOk = room; };
       Promise.all([Rast.load(h, holeSrc, this.lw(G)), Rast.load(t, Lids.src(G, "lid"), this.lw(G))].map((p) => p.catch(() => {}))).then(() => {
         if (this.lid !== me) return;
         // mode direct (après l'écran noir) : la salle est déjà ouverte, ses occupants déjà là
-        if (Q) { t.classList.add("ready", "open"); h.classList.add("ready"); this.people(room, S, true); return; }
+        if (Q) { t.classList.add("ready", "open"); h.classList.add("ready"); this.people(room, S, true);
+          const done = () => requestAnimationFrame(() => requestAnimationFrame(readyRes));
+          const im = [...host.querySelectorAll(".inroom-w img, img.wlid")].filter((x) => x.decode); Promise.all(im.map((x) => x.decode().catch(() => {}))).then(done, done); return; }
         t.classList.add("ready");
         // le toit reste posé un instant (on voit le bâtiment fermé), puis il se soulève ; dessous, les murs de façade s'abaissent
         setTimeout(() => { if (this.lid !== me) return; t.classList.add("open"); h.classList.add("ready"); setTimeout(() => this.lid === me && this.people(room, S), reduce() ? 0 : 450); }, reduce() ? 0 : 350);
@@ -3114,14 +3131,20 @@
         const tg = el("span", { class: "spot-tag", "aria-hidden": "true", style: `left:${(z.x + cx * z.w / 100).toFixed(2)}%;top:${(z.y + cy * z.h / 100).toFixed(2)}%` }, esc(s.label));
         const on = (v) => () => tg.classList.toggle("on", v || b.classList.contains("cur") || b.classList.contains("missed"));
         b.addEventListener("mouseenter", on(true)); b.addEventListener("mouseleave", on(false)); b.addEventListener("focus", on(true)); b.addEventListener("blur", on(false));
-        new MutationObserver(on(false)).observe(b, { attributes: true, attributeFilter: ["class"] });
-        map.appendChild(tg);
+        // la pastille « visité » : posée sur le plan, au-dessus de tous les lieux (jamais coupée par un autre bâtiment)
+        const mk = cen ? el("span", { class: "spot-mk", "aria-hidden": "true", style: `left:${(z.x + cen[0] * z.w / 100).toFixed(2)}%;top:${(z.y + cen[1] * z.h / 100).toFixed(2)}%` }) : null;
+        const sync = () => { on(false)(); if (mk) mk.classList.toggle("on", b.classList.contains("seen")); };
+        new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ["class"] });
+        map.appendChild(tg); if (mk) { map.appendChild(mk); sync(); }
       }
     });
     const mapbox = el("div", { class: "mapbox" });
     mapbox.append(map, card);
     // le nom d'un lieu au bord du plan reste entier (jamais coupé par le cadre)
-    const fitTags = () => { const W0 = map.offsetWidth; if (!W0) return; map.querySelectorAll(".spot-tag").forEach((t) => { if (t._l0 == null) t._l0 = parseFloat(t.style.left); const w = t.offsetWidth, c = Math.max(w / 2 + 6, Math.min(W0 - w / 2 - 6, t._l0 / 100 * W0)); t.style.left = (c / W0 * 100).toFixed(2) + "%"; }); };
+    const fitTags = () => { const W0 = map.offsetWidth; if (!W0) return; map.querySelectorAll(".spot-tag").forEach((t) => { if (t._l0 == null) t._l0 = parseFloat(t.style.left); const w = t.offsetWidth, c = Math.max(w / 2 + 6, Math.min(W0 - w / 2 - 6, t._l0 / 100 * W0)); t.style.left = (c / W0 * 100).toFixed(2) + "%";
+      // en haut ou en bas du plan : le nom se pose de l'autre côté du lieu (jamais coupé par le bord)
+      const H0 = map.offsetHeight; if (t._t0 == null) t._t0 = parseFloat(t.style.top); const y = t._t0 / 100 * H0, h = t.offsetHeight || 22;
+      t.style.top = (Math.max(6, Math.min(H0 - h - 22 - 6, y)) / H0 * 100).toFixed(2) + "%"; }); };
     requestAnimationFrame(() => requestAnimationFrame(fitTags)); setTimeout(fitTags, 600);
     const tour = dio && typeof tourGuide === "function" ? tourGuide(map) : null;   // Nour et vous, à pied sur le plan
     pannable(mapbox, map);
@@ -5293,7 +5316,7 @@
       door(key, open) { map.querySelectorAll(doorOf(key)).forEach((d) => d.classList.toggle("open", open)); },
       // Nour, puis vous, passez la porte
       inside(on, key, cb) {   // cb : appelé quand les deux sont passés (on n'entre dans la salle qu'à ce moment-là)
-        const dk = key && TOUR_AT[key]; let n = 0; const one = () => { if (++n === 2 && cb) setTimeout(cb, 250); };
+        const dk = key && TOUR_AT[key]; let n = 0; const one = () => { if (++n === 2 && cb) setTimeout(cb, 40); };
         [N, Y].forEach((W, i) => { if (on) setTimeout(() => { if (dk && DPLANE[dk]) passDoor(W, dk, 900, one, i > 0); else { W.el.classList.add("tour-in"); setTimeout(one, 450); } }, i * 520);   /* vous suivez Nour, sans vous arrêter */ else { unhide(W); W.el.classList.remove("tour-in"); if (W.back) W.setBack(false); } });
       },
       nour: N,
@@ -5309,7 +5332,11 @@
     const b = el("div", { class: "roomfade", "aria-hidden": "true" }); document.body.appendChild(b);
     requestAnimationFrame(() => b.classList.add("on"));
     // pendant le noir, le lieu suivant s'affiche directement (World.quick : ni second zoom, ni toit qui se soulève)
-    setTimeout(() => { try { World.quick = true; fn(); } finally { World.quick = false; setTimeout(() => { b.classList.remove("on"); setTimeout(() => b.remove(), 420); }, 260); } }, 230);
+    // le noir ne se lève que quand le lieu suivant est prêt (une salle : murs, meubles et personnes dessinés), 2,5 s au plus
+    setTimeout(() => { World._roomOk = null; try { World.quick = true; fn(); } finally { World.quick = false;
+      const up = () => { b.classList.remove("on"); setTimeout(() => b.remove(), 420); }, want = World.cur && World.cur.room, t0 = performance.now();
+      if (!want) setTimeout(up, 260);
+      else { const chk = () => { if (World._roomOk === want || performance.now() - t0 > 2500) setTimeout(up, 80); else setTimeout(chk, 40); }; chk(); } } }, 230);
   }
 
   /* ---- figurants : enfants et adultes de l'accueil (personnages articulés générés) ---- */
@@ -6195,7 +6222,8 @@
     // le halo : autour de vous (ou de la personne de la scène), en pixels du calque
     const HALO = {};
     hidden.forEach(([a, hit]) => { const w = a._w || a._ow; if (!ghost.has(hit.k) || !lead(w) || HALO[hit.k]) return; const bx = boxIn(a); if (!bx) return;
-      const hpx = bx.h / 100 * LH; HALO[hit.k] = [(bx.l + bx.w / 2) / 100 * LW, (bx.t + bx.h * .55) / 100 * LH, Math.max(44, hpx * 1.55)]; });
+      // par pas de 6 px : le halo (et le masque du bâtiment, coûteux à redessiner) ne change pas à chaque image en marchant
+      const hpx = bx.h / 100 * LH, q6 = (v) => Math.round(v / 6) * 6; HALO[hit.k] = [q6((bx.l + bx.w / 2) / 100 * LW), q6((bx.t + bx.h * .55) / 100 * LH), q6(Math.max(44, hpx * 1.55))]; });
     { const LH0 = W._lastHalo || (W._lastHalo = {}); ghost.forEach((k) => { if (HALO[k]) LH0[k] = HALO[k]; else if (LH0[k]) HALO[k] = LH0[k]; }); Object.keys(LH0).forEach((k) => { if (!ghost.has(k)) delete LH0[k]; }); }
     hidden.forEach(([a, hit]) => { const w = a._w || a._ow, k = hit.k, me = lead(w);
       if (me && ghost.has(k)) { if (a._mk) { a._mk = ""; a.style.webkitMaskImage = a.style.maskImage = ""; } a.classList.remove("behind", "partial"); if (a._cut) { a._cut = 0; a.style.clipPath = ""; } return; }
@@ -6215,7 +6243,7 @@
       }
       if (a._cut) { a._cut = 0; a.style.clipPath = ""; }
       // le masque de la personne : visible hors de la silhouette du bâtiment, et dans le halo (dégradé identique à celui du halo)
-      const X = (q) => Math.round((q[0] / 100 * LW - px) / pw * 100), Y = (q) => Math.round((q[1] / 100 * LH - py) / ph * 100);
+      const X = (q) => Math.round((q[0] / 100 * LW - px) / pw * 25) * 4, Y = (q) => Math.round((q[1] / 100 * LH - py) / ph * 25) * 4;   // par pas de 4 % : moins de masques à refaire
       const poly = hit.poly.map((q) => X(q) + "," + Y(q)).join(" ");
       let circ = "";
       if (nearH) { const cx = Math.round((H[0] - px) / pw * 100), cy = Math.round((H[1] - py) / ph * 100), rx = Math.round(H[2] / pw * 100), ry = Math.round(H[2] / ph * 100);
@@ -7034,7 +7062,7 @@
         const bb = bboxOf(run); run.length = 0; if (!bb) return;
         const text = `<svg xmlns="${NS}" viewBox="${bb.x.toFixed(2)} ${bb.y.toFixed(2)} ${bb.w.toFixed(2)} ${bb.h.toFixed(2)}" width="${(bb.w * 4).toFixed(0)}" height="${(bb.h * 4).toFixed(0)}" overflow="visible"><defs>${defs}</defs>${host._bk.join("")}</svg>`;
         host._bk = [];
-        const im = document.createElement("img"); im.className = "spi"; im.alt = ""; im.decoding = "sync"; im.src = imgOf(text);
+        const im = document.createElement("img"); im.className = "spi"; im.alt = ""; im.decoding = "async"; im.src = imgOf(text);
         im.style.cssText = `left:${bb.x.toFixed(2)}px;top:${bb.y.toFixed(2)}px;width:${bb.w.toFixed(2)}px;height:${bb.h.toFixed(2)}px`;
         host.appendChild(im);
       };
@@ -7102,8 +7130,10 @@
       B.map.push([svg, root]);
       B.walk(svg, inner); root.appendChild(inner);
       { const sv = svg.getAttribute("style"); if (sv) sv.split(";").forEach((p) => { const k = p.split(":")[0].trim(); if (k.startsWith("--")) root.style.setProperty(k, p.slice(p.indexOf(":") + 1).trim()); }); }
-      svg._sp = root; svg.classList.add("sp-src");
-      svg.after(root);
+      // les images des pièces sont décodées à part ; on ne remplace le dessin qu'une fois tout prêt (ni saccade, ni trou)
+      svg._sp = root; root.style.display = "none"; svg.after(root);
+      { const ims = [...root.querySelectorAll("img")]; const swap = () => { if (svg._sp !== root) return; root.style.display = ""; svg.classList.add("sp-src"); };
+        Promise.all(ims.map((i) => (i.decode ? i.decode().catch(() => {}) : null))).then(swap, swap); }
       // la boîte suit la taille du dessin d'origine
       try { new ResizeObserver(() => { const c2 = root.getBoundingClientRect(); const w = root.offsetWidth, h = root.offsetHeight; if (w && h) fit(w, h); void c2; }).observe(root); } catch (e) { }
       // tout ce que le jeu change sur le dessin d'origine est recopié
@@ -7134,7 +7164,7 @@
     const Q = []; let qr = 0;
     function pump() {
       qr = 0; const t0 = performance.now();
-      while (Q.length && performance.now() - t0 < 10) { const s = Q.shift(); s._spQ = 0; try { convert(s); } catch (e) { } }
+      while (Q.length && performance.now() - t0 < 6) { const s = Q.shift(); s._spQ = 0; try { convert(s); } catch (e) { } }
       if (Q.length) qr = requestAnimationFrame(pump);
     }
     new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && !(n.classList && n.classList.contains("spx"))) { if (isSvgEl(n) && n.parentElement && isSvgEl(n.parentElement)) { const top = n.closest(WANT.split(",").map((x) => x.trim()).join(",")); if (top && top._sp) continue; } scan(n); } })

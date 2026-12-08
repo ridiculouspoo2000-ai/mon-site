@@ -445,11 +445,17 @@
   // Android : le flou « verre dépoli » derrière les panneaux est recalculé à chaque image sur la carte qui bouge ;
   // sur beaucoup de téléphones Android (Galaxy Note 8…), c'est ce qui faisait tomber la fluidité : on garde le même verre, sans flou
   try { if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("android"); } catch (e) { }
+  // pas de zoom de la page à deux doigts (ni double tape) : sur iPhone, agrandir toute la page du jeu la faisait planter
+  // (Safari redessine alors chaque calque en très grand). Le plan se déplace toujours au doigt.
+  try { document.documentElement.classList.add("game-page");
+    ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+    document.addEventListener("touchmove", (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  } catch (e) { }
   // essais de diagnostic (iPhone) : ?lip=0 sans bouche animée, ?gest=0 sans gestes, ?cam=0 sans mouvement de caméra,
   // ?kara=0 sans surlignage des mots, ?anim=0 aucune animation sur le plan, ?mini=0 sans visage à côté des répliques
   const DBG = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new Map(); } })();
   const ANDROID = (() => { try { return /Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
-  const LIFT = DBG.get("lift") === "1" || (LITE && DBG.get("lift") !== "0");   // téléphone : salles en calques (voir World.lift)
+  const LIFT = DBG.get("lift") === "1" || (LITE && !ANDROID && DBG.get("lift") !== "0");   // Android : la salle reste d'un seul tenant (moins de calques)   // téléphone : salles en calques (voir World.lift)
   // téléphone : pas de bouche animée image par image, pas de gestes pendant la parole, mots affichés d'un coup.
   // L'inspecteur de Safari a montré que dès que Nour parle, l'iPhone redessine en continu sa bouche (sur le plan et
   // dans son visage à côté de la réplique) et ses gestes, et que la mémoire de la page grimpe alors de 60 Mo/s jusqu'au
@@ -1227,7 +1233,7 @@
     });
     addEventListener("pointerup", () => { drag = false; setTimeout(() => box.classList.remove("dragging"), 0); });
     // amener un point du plan (en pixels du plan) au centre du cadre, en restant dans les limites ; renvoie le décalage
-    box._pan = { to: (px, py) => { dx = box.clientWidth / 2 - px; dy = box.clientHeight / 2 - py; map.style.transition = reduce() ? "" : "transform .35s cubic-bezier(.3,.7,.3,1)"; lim(); setTimeout(() => (map.style.transition = ""), 400); return [dx, dy]; }, at: () => [dx, dy] };
+    box._pan = { to: (px, py, sx, sy) => { dx = (sx == null ? box.clientWidth / 2 : sx) - px; dy = (sy == null ? box.clientHeight / 2 : sy) - py; map.style.transition = reduce() ? "" : "transform .35s cubic-bezier(.3,.7,.3,1)"; lim(); setTimeout(() => (map.style.transition = ""), 400); return [dx, dy]; }, at: () => [dx, dy] };
     box.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
     // au clavier : la carte suit l'élément qui a le focus
     map.addEventListener("focusin", (e) => { const r = e.target.getBoundingClientRect(), B = box.getBoundingClientRect();
@@ -3228,17 +3234,18 @@
       const zz = dio && dio.zones[key]; card.style.left = card.style.right = card.style.top = card.style.bottom = card.style.width = card.style.maxHeight = ""; card.style.position = "";
       if (!zz || innerWidth >= 760 || !mapbox._pan) return;
       const MW = map.offsetWidth, MH = map.offsetHeight, cx = (zz.x + zz.w / 2) / 100 * MW, cy = (zz.y + zz.h / 2) / 100 * MH;
-      const [dx, dy] = mapbox._pan.to(cx, cy);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (card.hidden) return;
-        const BW = mapbox.clientWidth, BH = mapbox.clientHeight, M = 8;
-        const zt = zz.y / 100 * MH + dy, zb = zt + zz.h / 100 * MH;
-        card.style.position = "absolute"; card.style.left = M + "px"; card.style.width = (BW - 2 * M) + "px";
-        const ch = Math.min(card.offsetHeight, BH * .5);
-        const ov = (t) => Math.max(0, Math.min(zb, t + ch) - Math.max(zt, t));
-        const top = ov(M) <= ov(BH - ch - M) ? M : BH - ch - M;
-        card.style.top = top + "px"; card.style.maxHeight = ch + "px"; card.scrollTop = 0;
-      }));
+      // la fiche d'abord (pour connaître sa hauteur), puis on choisit : fiche en haut et lieu amené dans la partie libre en
+      // dessous, ou l'inverse ; on garde la position où la fiche recouvre le moins le lieu (le plan reste dans ses limites)
+      const BW = mapbox.clientWidth, BH = mapbox.clientHeight, M = 8, zh = zz.h / 100 * MH;
+      card.style.position = "absolute"; card.style.left = M + "px"; card.style.width = (BW - 2 * M) + "px"; card.style.top = M + "px";
+      const ch = Math.min(card.offsetHeight, BH * .46);
+      const tries = [[M, (M + ch + BH) / 2], [BH - ch - M, (BH - ch - M) / 2]].map(([top, sy]) => {
+        const [dx, dy] = mapbox._pan.to(cx, cy, BW / 2, sy); const zt = zz.y / 100 * MH + dy;
+        return { top, sy, o: Math.max(0, Math.min(zt + zh, top + ch) - Math.max(zt, top)) };
+      });
+      const best = tries[0].o <= tries[1].o ? tries[0] : tries[1];
+      mapbox._pan.to(cx, cy, BW / 2, best.sy);
+      card.style.top = best.top + "px"; card.style.maxHeight = ch + "px"; card.scrollTop = 0;
     }
     let visitTok = 0, inRoomPanel = null, againK = -1;
     function enterRoom(s) {
@@ -6307,7 +6314,7 @@
     const vw = innerWidth, vh = innerHeight;
     acts.forEach((a, i) => { if (!a.classList.contains("walker")) return; const b = R[i][0], off = b.right < -40 || b.left > vw + 40 || b.bottom < -40 || b.top > vh + 40; if (a.classList.contains("offs") !== off) a.classList.toggle("offs", off); });
     occ.forEach((o) => {
-      if (o.classList.contains("dio-signtxt") || o.classList.contains("dio-pcar")) return;   // une voiture garée reste opaque : on passe derrière elle   // l'enseigne reste lisible (texte fin, en hauteur)
+      if (o.classList.contains("dio-signtxt") || o.classList.contains("dio-pcar") || o.classList.contains("dio-arch")) return;   // une voiture garée reste opaque : on passe derrière elle   // l'enseigne reste lisible (texte fin, en hauteur)
       const z = +o.style.zIndex || 0, r = o.getBoundingClientRect();
       let hit = false;
       for (const [b, za] of R) {
@@ -7004,7 +7011,10 @@
      et chaque changement est recopié sur les pièces détachées. */
   const Sprite = (() => {
     const NS = "http://www.w3.org/2000/svg";
-    const on = LITE || DBG.get("sprite") === "1";
+    // Android : pas de pièces détachées (chaque pièce animée devient un calque graphique ; sur les Android, trop de calques
+    // font clignoter l'image). Le découpage sert à l'iPhone, dont Safari plantait en redessinant les personnages.
+    const AND_ = (() => { try { return /Android/i.test(navigator.userAgent); } catch (e) { return false; } })();
+    const on = (LITE && !AND_ && DBG.get("sprite") !== "0") || DBG.get("sprite") === "1";
     if (!on || DBG.get("sprite") === "0") return { on: false, scan() { } };
     document.documentElement.classList.add("sprites");
     const urls = new Map();   // dessin d'une pièce → image prête (partagée entre tous les personnages identiques)

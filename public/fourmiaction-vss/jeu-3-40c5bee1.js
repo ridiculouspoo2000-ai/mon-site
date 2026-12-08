@@ -1208,6 +1208,9 @@
     const Z = () => (innerWidth < 760 ? 2.3 : 1.55), ratio = (A.dio && A.dio.ratio) || 1.45;
     let dx = 0, dy = 0, x0 = 0, y0 = 0, sx = 0, sy = 0, drag = false, moved = false;
     box.classList.add("pannable");
+    // le plan se promène par glissement (transform) : le cadre lui-même ne défile jamais (sinon des « murs » apparaissent :
+    // on ne pouvait plus voir la gauche ou la droite de l'accueil après l'entrée dans une salle)
+    box.addEventListener("scroll", () => { if (box.scrollLeft || box.scrollTop) { box.scrollLeft = 0; box.scrollTop = 0; } });
     const lim = () => { const W = box.clientWidth, H = box.clientHeight, mw = map.offsetWidth, mh = map.offsetHeight; dx = Math.min(0, Math.max(W - mw, dx)); dy = Math.min(0, Math.max(H - mh, dy)); map.style.transform = `translate(${dx}px,${dy}px)`; };
     const fit = (center) => {
       const W = box.clientWidth || 600; box.style.height = Math.round(W / ratio * (innerWidth < 760 ? 1.25 : 1)) + "px";
@@ -1223,6 +1226,8 @@
       dx = sx + mx; dy = sy + my; lim();
     });
     addEventListener("pointerup", () => { drag = false; setTimeout(() => box.classList.remove("dragging"), 0); });
+    // amener un point du plan (en pixels du plan) au centre du cadre, en restant dans les limites ; renvoie le décalage
+    box._pan = { to: (px, py) => { dx = box.clientWidth / 2 - px; dy = box.clientHeight / 2 - py; map.style.transition = reduce() ? "" : "transform .35s cubic-bezier(.3,.7,.3,1)"; lim(); setTimeout(() => (map.style.transition = ""), 400); return [dx, dy]; }, at: () => [dx, dy] };
     box.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
     // au clavier : la carte suit l'élément qui a le focus
     map.addEventListener("focusin", (e) => { const r = e.target.getBoundingClientRect(), B = box.getBoundingClientRect();
@@ -1591,22 +1596,24 @@
   }
   // Refonte : les hautes herbes du titre entrent dans le jeu. Un rideau d'herbes au premier plan, flou de profondeur
   // compris, qui ondule doucement ; ses couleurs suivent l'heure de la journée (voir refonte.css).
-  function fieldGrass() {
+  function fieldGrass(px, cls) {   // px : préfixe des dégradés (une seconde nappe, pour la visite, a les siens)
+    px = px || "fg"; cls = cls || "wgrass";
     // Trois nappes d'herbes (fond, milieu, devant), chacune un dessin fixe que la carte graphique fait onduler en bloc :
     // aucun redessin pendant l'animation (les brins animés un à un coûtaient trop cher sur les petites machines).
     let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    if (innerWidth < 760) return "";
+    // téléphone : les mêmes herbes, un peu moins de brins (même dessin fixe animé en bloc : rien n'est redessiné)
+    const few = innerWidth < 760 ? .6 : 1;
     const grad = (id) => `<linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="s0"/><stop offset=".55" class="s1"/><stop offset="1" class="s2"/></linearGradient>`;
     const layer = (k, n, hMin, hVar, wMin, wVar, lean) => {
       let paths = "";
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < Math.round(n * few); i++) {
         const x = rnd() * 1440, h = hMin + rnd() * hVar, l = (rnd() - .5) * lean, w = wMin + rnd() * wVar, y0 = 204;
-        const c = rnd() < .16 ? "fgw" : rnd() < .5 ? "fga" : "fgb";
+        const c = px + (rnd() < .16 ? "w" : rnd() < .5 ? "a" : "b");
         paths += `<path d="M${x.toFixed(0)} ${y0} Q${(x + l * .3).toFixed(0)} ${(y0 - h * .6).toFixed(0)} ${(x + l).toFixed(0)} ${(y0 - h).toFixed(0)}" stroke="url(#${c})" stroke-width="${w.toFixed(1)}" stroke-linecap="round" fill="none"/>`;
       }
-      return `<div class="gl gl${k}"><svg viewBox="0 0 1440 200" preserveAspectRatio="xMidYMax slice">${k === 0 ? `<defs>${grad("fga")}${grad("fgb")}${grad("fgw")}</defs>` : ""}${paths}</svg></div>`;
+      return `<div class="gl gl${k}"><svg viewBox="0 0 1440 200" preserveAspectRatio="xMidYMax slice">${k === 0 ? `<defs>${grad(px + "a")}${grad(px + "b")}${grad(px + "w")}</defs>` : ""}${paths}</svg></div>`;
     };
-    return `<div class="wgrass" aria-hidden="true">${layer(0, 22, 40, 60, 2.2, 2.6, 40)}${layer(1, 18, 60, 80, 3, 3, 56)}${layer(2, 14, 80, 110, 4, 5, 70)}</div>`;
+    return `<div class="${cls}" aria-hidden="true">${layer(0, 22, 40, 60, 2.2, 2.6, 40)}${layer(1, 18, 60, 80, 3, 3, 56)}${layer(2, 14, 80, 110, 4, 5, 70)}</div>`;
   }
   // Personnages articulés (rig.js) : la distribution et votre personnage
   const RSPEC = {};
@@ -3169,7 +3176,10 @@
     bar.append(hb, nb); setTimeout(syncNb, 0);
     wrap.append(mapbox, el("p", { class: "lx-swipe", "aria-hidden": "true" }, "Faites glisser le plan pour voir tout l’accueil."), bar);
     n.appendChild(wrap);
-    requestAnimationFrame(() => { if (mapbox.scrollWidth > mapbox.clientWidth) mapbox.scrollLeft = (mapbox.scrollWidth - mapbox.clientWidth) / 2; });
+    // les hautes herbes en bas de l'écran, comme dans le reste du jeu (posées sous la visite, jamais par-dessus)
+    { const g = document.querySelector(".vgrass") || document.body.appendChild(el("div", { class: "vgrass-host", "aria-hidden": "true" }, fieldGrass("vg", "vgrass")));
+      const chk = setInterval(() => { if (!wrap.isConnected) { const h = document.querySelector(".vgrass-host"); if (h) h.remove(); clearInterval(chk); } }, 500); void g; }
+    requestAnimationFrame(() => { if (!mapbox._pan && mapbox.scrollWidth > mapbox.clientWidth) mapbox.scrollLeft = (mapbox.scrollWidth - mapbox.clientWidth) / 2; });
     coach(dio ? "Vous faites la visite avec Nour : touchez un bâtiment ou un lieu, elle vous explique à quoi il sert et ce qui s’y passe. Prenez le temps de l’écouter jusqu’au bout." : "Sélectionnez un lieu du plan (ou Tab puis Entrée) : Nour vous l’explique.", wrap);
     const clock = wrap.querySelector(".lx-clock");
     const tick = () => {
@@ -3211,25 +3221,23 @@
     }
     // la fiche d'un lieu dehors (aire de jeux, parc, potager, portail, panneau) ne le recouvre jamais : on amène le lieu
     // dans le cadre, puis la fiche se pose dans le coin (ou en haut / en bas sur téléphone) le plus loin de lui
+    // téléphone : la fiche d'un lieu dehors (aire de jeux, parc, potager, portail, panneau) ne le recouvre jamais : le plan
+    // glisse pour amener le lieu au milieu, puis la fiche se pose en haut ou en bas du cadre, du côté le plus loin de lui.
+    // (sur ordinateur, la fiche garde sa place habituelle)
     function placeCard(key) {
-      const zz = dio && dio.zones[key]; card.style.left = card.style.right = card.style.top = card.style.bottom = card.style.width = ""; card.style.position = "";
-      if (!zz) return;
-      const narrow = mapbox.clientWidth < 700;
-      if (narrow && mapbox.scrollWidth > mapbox.clientWidth) { const cx = (zz.x + zz.w / 2) / 100 * map.offsetWidth; mapbox.scrollTo({ left: Math.max(0, cx - mapbox.clientWidth / 2), behavior: reduce() ? "auto" : "smooth" }); }
+      const zz = dio && dio.zones[key]; card.style.left = card.style.right = card.style.top = card.style.bottom = card.style.width = card.style.maxHeight = ""; card.style.position = "";
+      if (!zz || innerWidth >= 760 || !mapbox._pan) return;
+      const MW = map.offsetWidth, MH = map.offsetHeight, cx = (zz.x + zz.w / 2) / 100 * MW, cy = (zz.y + zz.h / 2) / 100 * MH;
+      const [dx, dy] = mapbox._pan.to(cx, cy);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (card.hidden) return;
-        const MW = map.offsetWidth, MH = map.offsetHeight, zl = zz.x / 100 * MW, zt = zz.y / 100 * MH, zr = zl + zz.w / 100 * MW, zb = zt + zz.h / 100 * MH;
-        const sl = narrow ? Math.max(0, Math.min(mapbox.scrollWidth - mapbox.clientWidth, (zz.x + zz.w / 2) / 100 * MW - mapbox.clientWidth / 2)) : 0;
-        const vw = narrow ? mapbox.clientWidth : MW, M = 8;
-        card.style.position = "absolute"; card.style.maxHeight = "";
-        const cw = narrow ? vw - 2 * M : Math.min(380, vw - 2 * M);
-        card.style.width = cw + "px";
-        const ch = Math.min(card.offsetHeight, MH * (narrow ? .5 : .7));
-        const opts = [];
-        [M, MH - ch - M].forEach((t) => (narrow ? [sl + M] : [M, vw - cw - M]).forEach((l) => opts.push([l, t])));
-        const ov = ([l, t]) => Math.max(0, Math.min(zr, l + cw) - Math.max(zl, l)) * Math.max(0, Math.min(zb, t + ch) - Math.max(zt, t));
-        const best = opts.reduce((a, b) => (ov(b) < ov(a) - 1 ? b : a));
-        card.style.left = best[0] + "px"; card.style.top = best[1] + "px"; card.style.maxHeight = ch + "px"; card.scrollTop = 0;
+        const BW = mapbox.clientWidth, BH = mapbox.clientHeight, M = 8;
+        const zt = zz.y / 100 * MH + dy, zb = zt + zz.h / 100 * MH;
+        card.style.position = "absolute"; card.style.left = M + "px"; card.style.width = (BW - 2 * M) + "px";
+        const ch = Math.min(card.offsetHeight, BH * .5);
+        const ov = (t) => Math.max(0, Math.min(zb, t + ch) - Math.max(zt, t));
+        const top = ov(M) <= ov(BH - ch - M) ? M : BH - ch - M;
+        card.style.top = top + "px"; card.style.maxHeight = ch + "px"; card.scrollTop = 0;
       }));
     }
     let visitTok = 0, inRoomPanel = null, againK = -1;
@@ -3307,7 +3315,8 @@
       if (tour && tour.isRoom(s.key)) {
         card.hidden = true;
         const zz = dio && dio.zones[s.key];
-        if (zz) { const mk = el("i", { "aria-hidden": "true", style: `position:absolute;left:${zz.x + zz.w / 2}%;top:${zz.y + zz.h * .75}%;width:1px;height:1px` }); map.appendChild(mk); mk.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); setTimeout(() => mk.remove(), 1500); }
+        if (zz) { const mk = el("i", { "aria-hidden": "true", style: `position:absolute;left:${zz.x + zz.w / 2}%;top:${zz.y + zz.h * .75}%;width:1px;height:1px` }); map.appendChild(mk); mk.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" }); setTimeout(() => mk.remove(), 1500);
+          if (mapbox._pan) mapbox._pan.to((zz.x + zz.w / 2) / 100 * map.offsetWidth, (zz.y + zz.h * .6) / 100 * map.offsetHeight); }
       }
       else placeCard(s.key);
       { const c2 = $(".counter", wrap); c2.classList.remove("bump"); void c2.offsetWidth; c2.classList.add("bump"); }

@@ -1,0 +1,24 @@
+/* Nos actions : sur ordinateur, rien ne change (les actions se suivent) ; sur téléphone, chaque action est une carte
+   qu'on fait glisser vers la droite, comme les rangées des applications sur iPhone */
+.act-rail,.act-track{display:contents}
+.act-hint,.act-dots{display:none}
+@media (max-width:760px){
+  .act-rail{display:block;margin:8px 0 56px}
+  .act-hint{display:block;margin:0 22px 12px;font-size:14px;font-weight:600;color:var(--muted,#6e6e73)}
+  .act-hint span{display:inline-block;animation:act-nudge 1.6s ease-in-out infinite}
+  @keyframes act-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+  .act-track{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 20px;padding:4px 20px 18px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .act-track::-webkit-scrollbar{display:none}
+  .act-track>.section.split{flex:0 0 84%;scroll-snap-align:start;margin:0!important;padding:0 0 22px!important;max-width:none;width:auto;display:flex;flex-direction:column;gap:14px;
+    background:rgba(255,255,255,.86);border-radius:26px;box-shadow:0 18px 40px -26px rgba(20,30,50,.45),0 0 0 1px rgba(20,30,50,.06);overflow:hidden}
+  .act-track>.section.split>div{padding:0 18px;min-width:0}
+  .act-track>.section.split>div:first-child{padding:0}
+  .act-track>.section.split .photo{display:block;width:100%;height:auto;aspect-ratio:6/5;object-fit:cover;border-radius:0!important;box-shadow:none!important;margin:0}
+  .act-track>.section.split h2{font-size:24px;line-height:1.15;margin:6px 0 10px}
+  .act-track>.section.split p{font-size:15.5px;line-height:1.5}
+  .act-track>.section.split .button{margin-top:6px}
+  .act-dots{display:flex;justify-content:center;gap:8px;margin-top:4px}
+  .act-dots i{width:7px;height:7px;border-radius:99px;background:rgba(20,30,50,.22);transition:width .25s,background .25s}
+  .act-dots i.on{width:20px;background:var(--ink,#1d1d1f)}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){.act-hint span{animation:none}}

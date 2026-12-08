@@ -505,6 +505,7 @@
   // (fondu et léger recul), avec son domaine. Sur téléphone, la page garde une photo par action.
   (() => {
     if (!/nos-actions/.test(location.pathname)) return;
+    if (matchMedia('(max-width:760px)').matches) return;   // téléphone : les actions défilent en cartes vers la droite (rail.js)
     const secs = [...document.querySelectorAll('main section.split[id^="action-"]')]; if (secs.length < 2) return;
     const feat = document.createElement('div'); feat.className = 'na-feature';
     const stage = document.createElement('div'); stage.className = 'na-stage'; stage.setAttribute('aria-hidden', 'true');

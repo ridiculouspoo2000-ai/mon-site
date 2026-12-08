@@ -187,3 +187,6 @@ html.ap-scenes .sc-hero2.h2-go .h2-copy .lead{opacity:1;transform:none;transitio
 html.ap-scenes .sc-hero2.h2-go .h2-copy .buttons{opacity:1;transform:none;transition:opacity .9s var(--ease) 1.3s,transform 1s var(--ease) 1.3s}
 html.ap-scenes .sc-hero2 .h2-photo{clip-path:circle(0% at 50% 45%)}
 }
+/* accueil : le nom de l'association, en petit, en tête du grand titre (il fait partie du titre pour les moteurs de recherche) */
+.sc-hero2 h1 .h2-brand{display:block;margin:0 0 .9em;font:700 13px/1.4 'Inter',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#C7581E;-webkit-text-fill-color:#C7581E}
+@media (max-width:760px){.sc-hero2 h1 .h2-brand{font-size:12px;margin-bottom:.8em}}

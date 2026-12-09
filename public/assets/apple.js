@@ -183,6 +183,14 @@
       geo = { s0, dx: (pin.left + pin.width / 2) - (r.left + r.width * s0 / 2), dy: (pin.top + pin.height * .46) - (r.top + r.height * s0 / 2) };
     };
     addEventListener('resize', () => { geo = null; });
+    // Les mesures du titre sont refaites une fois les polices et les images chargées : mesuré trop tôt (police pas encore
+    // là), le grand titre pouvait se placer hors de l’écran, et l’accueil paraissait vide.
+    addEventListener('load', () => { geo = null; });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { geo = null; });
+    // L’accueil s’ouvre toujours en haut, sur le slogan (le navigateur ne remet pas la page là où on l’avait quittée).
+    try { history.scrollRestoration = 'manual'; } catch {}
+    if (!location.hash) scrollTo(0, 0);
+    addEventListener('pageshow', e => { if (e.persisted && !location.hash) { scrollTo(0, 0); geo = null; } });
     // Téléphone : le titre s’écrit dès l’arrivée (lignes qui montent, mots colorés qui se remplissent),
     // puis le texte et les boutons arrivent ; la photo s’ouvre en cercle, puis suit le défilement.
     // (tablette tactile : même héros que sur téléphone, joué une fois à l’arrivée ; le grand titre qui rétrécit au défilement

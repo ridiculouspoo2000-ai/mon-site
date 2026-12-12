@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Statistiques de visite | Fourmi’Action</title>
+<link rel="icon" href="assets/logos/fa-icone-32.png?v=2611260300" type="image/png" sizes="32x32">
+<link rel="stylesheet" href="assets/stats.css?v=1">
+<script src="assets/stats.js?v=1" defer></script>
+</head>
+<body>
+<main class="st">
+  <header class="st-head">
+    <a href="/" class="st-back">← fourmiaction.fr</a>
+    <h1>Statistiques de visite</h1>
+    <p class="st-sub">Compteur interne du site : sans cookie de suivi, sans service extérieur. Les robots et les appareils exclus ne sont pas comptés.</p>
+  </header>
+
+  <section class="st-me" aria-live="polite">
+    <p id="st-me-txt">Cet appareil est compté.</p>
+    <button type="button" id="st-me-btn" class="st-btn">Ne plus compter cet appareil</button>
+  </section>
+
+  <div class="st-periods" role="tablist" aria-label="Période">
+    <button type="button" data-j="1" role="tab">Aujourd’hui</button>
+    <button type="button" data-j="7" role="tab">7 jours</button>
+    <button type="button" data-j="30" role="tab" aria-selected="true">30 jours</button>
+    <button type="button" data-j="365" role="tab">1 an</button>
+  </div>
+
+  <section class="st-cards">
+    <article><b id="k-visiteurs">–</b><span>visiteurs</span><small>personnes différentes par jour, additionnées</small></article>
+    <article><b id="k-vues">–</b><span>pages vues</span></article>
+    <article class="st-qr"><b id="k-scans">–</b><span>scans du QR code partenaires</span><small id="k-scanneurs"></small></article>
+  </section>
+
+  <section class="st-block">
+    <h2>Jour par jour</h2>
+    <div id="st-chart" class="st-chart" aria-hidden="true"></div>
+    <p class="st-legend"><i class="l-v"></i>visiteurs <i class="l-q"></i>scans du QR code</p>
+  </section>
+
+  <section class="st-block">
+    <h2>Pages les plus vues</h2>
+    <table class="st-table"><thead><tr><th>Page</th><th>Vues</th></tr></thead><tbody id="st-pages"></tbody></table>
+  </section>
+
+  <p class="st-foot">Le QR code partenaires pointe vers <code>fourmiaction.fr/qr-partenaires</code> : chaque scan est compté, puis la personne arrive sur la page partenaires.</p>
+</main>
+</body>
+</html>

@@ -309,3 +309,30 @@ html.ap-motion .cj-ring:not(.ap-in){transform:rotate(-25deg) scale(.9)}
 .cj-pa-why{grid-template-columns:repeat(3,1fr);max-width:1000px}
 .cj-pa>.cj-pa-back:first-child{margin-top:0}
 @media(max-width:980px){.cj-pa-why{grid-template-columns:1fr}}
+/* partenaires : navigation interne + version téléphone allégée */
+.cj-pa-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:36px auto 0;max-width:820px}
+.cj-pa-nav a{background:var(--card);border-radius:999px;padding:9px 16px;font-weight:600;font-size:14.5px;color:var(--ink);text-decoration:none;box-shadow:0 1px 2px rgba(20,47,70,.05),0 6px 18px rgba(20,47,70,.06);white-space:nowrap}
+.cj-pa-nav a:hover{color:var(--blue)}
+#pa-why,#pa-projet,#avantages,#soutenir,#don{scroll-margin-top:110px}
+.cj-pa-goal{grid-template-columns:1fr}
+@media(max-width:760px){
+  .cj-pa-nav{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;margin:26px -20px 0;padding:4px 20px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .cj-pa-nav::-webkit-scrollbar{display:none}
+  .cj-pa-nav a{font-size:14px;padding:8px 14px}
+  .cj-pa-why article,.cj-pa-ways:not(.cj-pa-why) article{display:grid;grid-template-columns:44px 1fr;column-gap:14px;text-align:left;padding:18px 18px;align-items:start}
+  .cj-pa-why .cj-dot,.cj-pa-ways .cj-dot{width:44px;height:44px;margin:0;grid-row:span 2}
+  .cj-pa-ways h4{font-size:17px;margin:2px 0 4px}
+  .cj-pa-ways p{font-size:14.5px}
+  .cj-pa-ways{gap:10px}
+  .cj-pa .cj-head .lead{font-size:17px}
+  .cj-pa-back .cj-list li{padding:10px 12px;font-size:14.5px}
+}
+@media(max-width:760px){
+  .cj-pa-ways,.cj-pa-why{grid-template-columns:1fr}
+  .cj-pa-ways article{padding:16px 16px;border-radius:var(--r-l)}
+  .cj-pa.section{padding-block:28px}
+  .cj-pa-back,.cj-pa-don{margin-top:0}
+  .cj-pa-h3{margin-top:0}
+  .cj-pa-equal{margin-top:14px}
+  .cj-pa-don{margin-top:36px}
+}

@@ -48,7 +48,7 @@ if (form) {
     document.querySelectorAll('.ct-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === 'Donner mon avis')));
     message.value = 'Bonjour,\n\nJe souhaite donner mon avis sur Fourmi’Action (formation, jeu Les Hautes Herbes, Collectif jeunes…) :\n\n\n\nJ’accepte que cet avis soit publié sur le site, signé : (prénom ou initiale, et qui vous êtes : parent, animateur·rice, stagiaire…)\n';
   } else if (query) {
-    if (query.includes('Bénévolat')) subject.value = 'Bénévolat ou partenariat';
+    if (query.includes('Bénévolat') || query.includes('Partenariat')) { subject.value = 'Bénévolat ou partenariat'; subject.dispatchEvent(new Event('change', { bubbles: true })); document.querySelectorAll('.ct-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === 'Bénévolat ou partenariat'))); }
     else if (query.includes('Projet')) subject.value = 'Projet d’accueil collectif';
     message.value = 'Bonjour,\n\nJe souhaite obtenir des informations concernant : ' + query + '.\n\n';
   }

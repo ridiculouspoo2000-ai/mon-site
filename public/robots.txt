@@ -7,6 +7,7 @@ Disallow: /formateurs.html
 Disallow: /assets/formateurs/
 Disallow: /fourmiaction-vss/atelier/
 Disallow: /fourmiaction-vss/voix
+Disallow: /statistiques
 
 User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
@@ -36,5 +37,6 @@ Disallow: /formateurs.html
 Disallow: /assets/formateurs/
 Disallow: /fourmiaction-vss/atelier/
 Disallow: /fourmiaction-vss/voix
+Disallow: /statistiques
 
 Sitemap: https://fourmiaction.fr/sitemap.xml

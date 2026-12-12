@@ -306,3 +306,6 @@ html.ap-motion .cj-ring:not(.ap-in){transform:rotate(-25deg) scale(.9)}
 .cj-pa-teaser .cj-pa-cta{margin:0;justify-content:flex-end}
 @media(max-width:980px){.cj-pa-teaser{grid-template-columns:1fr}.cj-pa-teaser .cj-pa-cta{justify-content:flex-start}}
 @media(max-width:760px){.cj-pa-teaser{padding:26px 20px}}
+.cj-pa-why{grid-template-columns:repeat(3,1fr);max-width:1000px}
+.cj-pa>.cj-pa-back:first-child{margin-top:0}
+@media(max-width:980px){.cj-pa-why{grid-template-columns:1fr}}

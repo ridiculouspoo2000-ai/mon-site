@@ -53,4 +53,5 @@
 
 /assets/carte/*.vcf
   Content-Type: text/vcard; charset=utf-8
-  Content-Disposition: attachment; filename="Baris-TEKER-FourmiAction.vcf"
+  Content-Disposition: inline; filename="Baris-TEKER-FourmiAction.vcf"
+  Cache-Control: public, max-age=300

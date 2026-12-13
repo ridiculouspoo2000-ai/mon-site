@@ -43,7 +43,7 @@ a{color:var(--fa-blue)}a:hover{color:var(--fa-blue-hi)}
 .button svg{width:18px;height:18px;flex:none}
 .button{white-space:nowrap}
 /* Halos fixes, comme dans la vidéo : bleu en haut à gauche, orange en bas à droite. */
-.ap-glow{position:fixed;inset:-10vh -10vw;z-index:-1;pointer-events:none;contain:strict;will-change:transform}
+.ap-glow{position:fixed;inset:-10vh -10vw;z-index:-1;pointer-events:none;contain:layout style;will-change:transform}
 .ap-glow::before,.ap-glow::after{content:"";position:absolute;border-radius:50%;filter:blur(10px)}
 .ap-glow::before{width:70vmax;height:70vmax;left:-22vmax;top:-26vmax;background:radial-gradient(closest-side,rgba(64,124,230,.20),rgba(64,124,230,.07) 55%,transparent)}
 .ap-glow::after{width:64vmax;height:64vmax;right:-24vmax;bottom:-26vmax;background:radial-gradient(closest-side,rgba(240,140,70,.18),rgba(240,140,70,.06) 55%,transparent)}

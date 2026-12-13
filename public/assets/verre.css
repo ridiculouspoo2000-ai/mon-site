@@ -13,12 +13,13 @@ html.theme-verre{
 }
 html.theme-verre body{background:#f6f8fb}
 .lg-orbs{display:none}
-html.theme-verre .lg-orbs{display:block;position:fixed;inset:-8vmax;z-index:-1;pointer-events:none;
+/* Nappe très large : ses bords restent toujours hors de l’écran, même quand elle bouge ou tourne, et chaque lumière s’éteint en douceur bien avant le bord (aucune ligne de démarcation). */
+html.theme-verre .lg-orbs{display:block;position:fixed;inset:-45vmax;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(30vmax 30vmax at 16% 20%,rgba(var(--lg-blue),.20),transparent 70%),
-    radial-gradient(26vmax 26vmax at 86% 30%,rgba(var(--lg-orange),.16),transparent 70%),
-    radial-gradient(32vmax 32vmax at 38% 90%,rgba(var(--lg-navy),.12),transparent 70%),
-    radial-gradient(22vmax 22vmax at 84% 86%,rgba(var(--lg-orange),.12),transparent 70%);
+    radial-gradient(30vmax 30vmax at calc(45vmax + 16vw) calc(45vmax + 20vh),rgba(var(--lg-blue),.20),rgba(var(--lg-blue),.07) 45%,transparent 100%),
+    radial-gradient(26vmax 26vmax at calc(45vmax + 86vw) calc(45vmax + 30vh),rgba(var(--lg-orange),.16),rgba(var(--lg-orange),.05) 45%,transparent 100%),
+    radial-gradient(32vmax 32vmax at calc(45vmax + 38vw) calc(45vmax + 90vh),rgba(var(--lg-navy),.12),rgba(var(--lg-navy),.04) 45%,transparent 100%),
+    radial-gradient(22vmax 22vmax at calc(45vmax + 84vw) calc(45vmax + 86vh),rgba(var(--lg-orange),.12),rgba(var(--lg-orange),.04) 45%,transparent 100%);
   will-change:transform}
 
 html.theme-verre main,html.theme-verre footer{position:relative;z-index:0}

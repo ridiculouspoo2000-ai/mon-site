@@ -84,3 +84,5 @@ html.reduce-motion .reveal-pending{opacity:1;transform:none}
 
 /* Keep the contact phone readable on one line. */
 a[href^="tel:"] { white-space: nowrap; }
+/* Titres et sous-titres équilibrés : pas de mot isolé seul sur la dernière ligne. */
+h1,h2,h3,h4,.cj-sub,.ap-hero-title{text-wrap:balance}

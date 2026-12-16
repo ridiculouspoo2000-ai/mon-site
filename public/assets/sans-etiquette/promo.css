@@ -1,0 +1,20 @@
+/* Accueil : tuile de présentation de « Sans étiquette » */
+.se-promo{margin:30px auto 70px}
+.se-promo-card{position:relative;display:flex;flex-direction:column;border-radius:36px;overflow:hidden;color:#fff;text-decoration:none;background:#0b1018;box-shadow:0 30px 80px rgba(20,47,70,.22)}
+.se-promo-card img{display:block;width:100%;height:auto;aspect-ratio:2600/1395;object-fit:cover;margin-top:-70px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22%);mask-image:linear-gradient(180deg,transparent 0,#000 22%);transition:transform 1.6s cubic-bezier(.16,1,.3,1);transform-origin:50% 100%}
+.se-promo-card:hover img{transform:scale(1.03)}
+.se-promo-txt{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 24px 0;gap:6px}
+.se-promo-txt small{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#f3a46f}
+.se-promo-txt b{font-family:var(--display,inherit);font-size:clamp(44px,7vw,92px);letter-spacing:-.05em;line-height:1;font-weight:800}
+.se-promo-txt em{font-style:normal;font-family:var(--display,inherit);font-weight:700;font-size:clamp(19px,2.2vw,28px);letter-spacing:-.02em;background:linear-gradient(100deg,#9db6ff,#c3a4f5 50%,#f6a979);-webkit-background-clip:text;background-clip:text;color:transparent}
+.se-promo-sub{max-width:560px;color:#c9d2de;font-size:16.5px;line-height:1.5;margin-top:6px}
+.se-promo-cta{margin-top:16px;display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:999px;background:#fff;color:#142f46;font-weight:600;font-size:16px;transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.se-promo-card:hover .se-promo-cta{transform:translateY(-2px)}
+.se-ribbon b{background:linear-gradient(100deg,#2459d6,#9b56a6 60%,#d9662f);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(max-width:760px){
+  .se-promo{margin:10px auto 50px}
+  .se-promo-card{border-radius:26px}
+  .se-promo-card img{aspect-ratio:4/3;margin-top:-30px}
+  .se-promo-txt{padding:40px 20px 0}
+  .se-promo-sub{font-size:15px}
+}

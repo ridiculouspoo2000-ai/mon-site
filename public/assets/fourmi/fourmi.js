@@ -62,7 +62,7 @@
 
   const panel = el('section', 'fa-panel'); panel.id = 'fa-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Mica, l’assistante virtuelle de Fourmi’Action'); panel.hidden = true;
   const head = el('header', 'fa-head');
-  const headAnt = ant(40); const headTxt = el('div', 'fa-head-t'); const nm = el('b'); nm.append('Mica', el('span', 'fa-badge', AI ? 'Assistante IA' : 'Assistante virtuelle')); headTxt.append(nm, el('small', '', 'Je cherche dans les pages et les documents du site'));
+  const headAnt = ant(40); const headTxt = el('div', 'fa-head-t'); const nm = el('b'); nm.append('Mica', el('span', 'fa-badge', AI ? 'Intelligence artificielle' : 'Assistante virtuelle')); headTxt.append(nm, el('small', 'fa-sub', 'Je cherche dans les pages et les documents du site'));
   const close = el('button', 'fa-close'); close.type = 'button'; close.setAttribute('aria-label', 'Fermer');
   close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const reset = el('button', 'fa-reset'); reset.type = 'button'; reset.setAttribute('aria-label', 'Nouvelle conversation'); reset.title = 'Nouvelle conversation';
@@ -139,8 +139,8 @@
     bubble.classList.toggle('fa-intro', first);
     bubbleTxt.textContent = '';
     if (first) {
-      const t = el('span', 'fa-meet-t'); const nm = el('b'); nm.append('Bonjour, je suis Mica', el('span', 'fa-badge', AI ? 'Assistante IA' : 'Assistante virtuelle'));
-      t.append(nm, el('span', '', 'Une question sur le BAFA, l’association ou nos actions ? Je cherche la réponse pour vous dans nos documents.'));
+      const t = el('span', 'fa-meet-t'); const nm = el('b'); nm.append('Bonjour, je suis Mica', el('span', 'fa-badge', AI ? 'Intelligence artificielle' : 'Assistante virtuelle'));
+      t.append(nm, el('span', '', AI ? 'Discutons ! Posez-moi vos questions sur le BAFA, nos actions ou l’association, ou demandez-moi simplement comment je vais.' : 'Une question sur le BAFA, l’association ou nos actions ? Je cherche la réponse pour vous dans nos documents.'));
       bubbleTxt.append(meet, t); store.set('met', 1);
     } else bubbleTxt.textContent = TEASE[page] || 'Une question ? Je cherche dans tous les documents du site.';
     root.classList.add('fa-teasing'); setState('wave');
@@ -179,7 +179,10 @@
 
   /* ---------- Mode IA (activé quand la clé Mistral est configurée côté serveur) ---------- */
   const paintMode = () => {
-    root.querySelectorAll('.fa-badge').forEach(x => { x.textContent = AI ? 'Assistante IA' : 'Assistante virtuelle'; });
+    root.querySelectorAll('.fa-badge').forEach(x => { x.textContent = AI ? 'Intelligence artificielle' : 'Assistante virtuelle'; });
+    root.querySelectorAll('.fa-sub').forEach(x => { x.textContent = AI ? 'Je discute avec vous et je m’appuie sur nos documents' : 'Je cherche dans les pages et les documents du site'; });
+    input.placeholder = AI ? 'Écrivez-moi ce que vous voulez…' : 'Posez votre question…';
+    launcher.setAttribute('aria-label', AI ? 'Discuter avec Mica, l’intelligence artificielle de Fourmi’Action' : 'Ouvrir Mica, l’assistante virtuelle de Fourmi’Action');
     foot.textContent = AI ? 'Réponses rédigées par une IA (Mistral AI) à partir de nos documents : elles peuvent contenir des erreurs. Ne partagez pas d’informations personnelles.'
                           : 'Réponses tirées des documents du site. Vos questions restent sur votre appareil.';
   };
@@ -191,7 +194,7 @@
   let DB = null, loading = null;
   function load() {
     if (DB) return Promise.resolve(DB);
-    if (!loading) loading = fetch(new URL('assets/fourmi/index.json', ROOT)).then(r => r.json()).then(d => (DB = build(d))).catch(() => (loading = null, null));
+    if (!loading) loading = fetch(new URL('assets/fourmi/index.json?v=2612161930', ROOT)).then(r => r.json()).then(d => (DB = build(d))).catch(() => (loading = null, null));
     return loading;
   }
 
@@ -314,7 +317,8 @@
   };
   function greet() {
     const d = el('div');
-    d.append(el('p', '', 'Bonjour, je suis Mica, l’assistante virtuelle de Fourmi’Action. Posez votre question : je cherche dans nos pages et nos documents, et je vous indique où se trouve la réponse.'));
+    d.append(el('p', '', AI ? 'Bonjour, je suis Mica, l’intelligence artificielle de Fourmi’Action. Discutez avec moi comme vous voulez : je réponds à vos questions sur nos actions, le BAFA ou l’association, et je m’appuie sur nos documents pour vous donner les bonnes infos.'
+                            : 'Bonjour, je suis Mica, l’assistante virtuelle de Fourmi’Action. Posez votre question : je cherche dans nos pages et nos documents, et je vous indique où se trouve la réponse.'));
     d.append(chips(SUGG[page] || SUGG.index));
     say('fa-f', d);
   }

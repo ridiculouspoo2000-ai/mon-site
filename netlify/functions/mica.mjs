@@ -54,8 +54,8 @@ export default async (req) => {
   const cle = jour + "/" + crypto.createHash("sha256").update(ip + "|" + jour + "|" + env("DI_SECRET", "fa")).digest("hex").slice(0, 24);
   const store = getStore({ name: "mica-limite", consistency: "strong" });
   const [n, tot] = await Promise.all([store.get(cle), store.get("total/" + jour)]).then((v) => v.map((x) => Number(x || 0)));
-  if (n >= PAR_CONNEXION) return json({ ok: false, limite: true, error: "Vous avez posé beaucoup de questions aujourd’hui. Pour aller plus loin, écrivez à l’équipe : fourmi.action@gmail.com." }, 429);
-  if (tot >= Number(env("MICA_MAX_JOUR", "1500"))) return json({ ok: false, limite: true }, 429);
+  if (n >= PAR_CONNEXION) return json({ ok: false, limite: true, repli: true }, 429);
+  if (tot >= Number(env("MICA_MAX_JOUR", "1500"))) return json({ ok: false, limite: true, repli: true }, 429);
   await Promise.all([store.set(cle, String(n + 1)), store.set("total/" + jour, String(tot + 1))]);
   try { const { blobs } = await store.list(); await Promise.all(blobs.filter((x) => !x.key.includes(jour)).slice(0, 50).map((x) => store.delete(x.key))); } catch {}
 
@@ -64,20 +64,26 @@ export default async (req) => {
     ...hist,
     { role: "user", content: q },
   ];
+  // Appel à Mistral : un second essai si l’offre gratuite refuse momentanément (1 requête par seconde).
+  const appel = async () => {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+    try {
+      return await fetch("https://api.mistral.ai/v1/chat/completions", {
+        method: "POST", signal: ctl.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model: env("MICA_MODEL", "mistral-small-latest"), messages, temperature: 0.7, max_tokens: 420, safe_prompt: true }),
+      });
+    } finally { clearTimeout(t); }
+  };
   try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
-    const r = await fetch("https://api.mistral.ai/v1/chat/completions", {
-      method: "POST", signal: ctl.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: env("MICA_MODEL", "mistral-small-latest"), messages, temperature: 0.7, max_tokens: 420, safe_prompt: true }),
-    });
-    clearTimeout(t);
-    if (!r.ok) return json({ ok: false, error: "L’assistante IA est momentanément indisponible." }, 502);
+    let r = await appel();
+    if (r.status === 429 || r.status >= 500) { await new Promise((ok) => setTimeout(ok, 1300)); r = await appel(); }
+    if (!r.ok) return json({ ok: false, repli: true }, 502);
     const d = await r.json();
     const a = String(d?.choices?.[0]?.message?.content || "").trim();
-    if (!a) return json({ ok: false }, 502);
+    if (!a) return json({ ok: false, repli: true }, 502);
     return json({ ok: true, a: a.slice(0, 2400) });
   } catch {
-    return json({ ok: false, error: "L’assistante IA est momentanément indisponible." }, 502);
+    return json({ ok: false, repli: true }, 502);
   }
 };

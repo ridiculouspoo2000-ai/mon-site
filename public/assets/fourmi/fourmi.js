@@ -13,6 +13,9 @@
     set(k, v) { try { sessionStorage.setItem('fa-fourmi-' + k, JSON.stringify(v)); } catch (_) {} }
   };
   let AI = !!store.get('ai');
+  // Repli en douceur : si l’IA ne répond pas (quota, panne), Mica continue avec la recherche dans les documents.
+  const aiPaused = () => (store.get('aiPause') || 0) > Date.now();
+  if (aiPaused()) AI = false;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const SUJETS = ['Formation BAFA', 'Intervention dans une structure', 'Projet d’accueil collectif', 'Bénévolat ou partenariat', 'Autre demande'];
   const page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
@@ -186,7 +189,7 @@
     foot.textContent = AI ? 'Réponses rédigées par une IA (Mistral AI) à partir de nos documents : elles peuvent contenir des erreurs. Ne partagez pas d’informations personnelles.'
                           : 'Réponses tirées des documents du site. Vos questions restent sur votre appareil.';
   };
-  fetch(new URL('api/mica', ROOT), { cache: 'no-store' }).then(r => r.ok ? r.json() : { actif: false }).then(d => { AI = !!(d && d.actif); store.set('ai', AI); paintMode(); }).catch(() => {});
+  fetch(new URL('api/mica', ROOT), { cache: 'no-store' }).then(r => r.ok ? r.json() : { actif: false }).then(d => { AI = !!(d && d.actif) && !aiPaused(); store.set('ai', !!(d && d.actif)); paintMode(); }).catch(() => {});
   const conv = [];
   paintMode();
 
@@ -479,7 +482,10 @@
         const more = el('p', 'fa-more'); more.append('Une précision ? '); more.append(link('Demander à l’équipe', '#ecrire')); d.append(more);
         happy(); return say('fa-f', d);
       }
-      if (r && r.limite && r.error) { d.append(el('p', '', r.error)); d.append(row([link('Écrire à l’équipe', '#ecrire', 1)])); return say('fa-f', d); }
+      // L’IA n’a pas répondu : on bascule sans coupure sur la recherche dans nos documents.
+      store.set('aiPause', Date.now() + (r && r.limite ? 6 * 3600e3 : 5 * 60e3));
+      AI = false; paintMode();
+      d.append(el('p', 'fa-more', 'Je passe en mode recherche dans nos documents, je vous réponds avec ce que j’y trouve :'));
     }
     // Sans IA : un minimum de conversation.
     const CONFUS = /\b(je (ne )?comprends? (pas|rien)|pas compris|c est pas clair|pas clair|reformule\w*|explique\w* (mieux|autrement)|plus simplement|hein)\b/;

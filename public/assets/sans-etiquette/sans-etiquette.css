@@ -360,3 +360,14 @@ html.perf-lite.se-js [data-se-r]{filter:none!important}
   .se-th-d{font-size:12.5px}
 }
 .se-keep>div+div p{color:#fff!important}
+/* téléphone : image d'ouverture bien centrée, galerie centrée, chiffres lisibles */
+@media(max-width:760px){
+  .se-visor-view img{position:absolute;top:50%;left:50%;width:132%;height:auto;max-width:none;object-fit:initial;transform:translate(-50%,-50%) scale(calc(1.4 - .4*var(--o)))}
+  .se-visor-cap{bottom:max(8vh,40px)}
+  .se-hs-track{padding:0 8vw;scroll-padding:0 8vw}
+  .se-hs-track figure{flex-basis:84vw}
+  .se-hs-k{padding-left:8vw}
+  .se-big li{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+  .se-big b{min-width:0;font-size:46px}
+}
+@media(max-width:760px){html.se-still .se-visor-view img,html.perf-lite .se-visor-view img{position:static;width:100%;height:100%;object-fit:cover;transform:none}}

@@ -461,6 +461,10 @@
       if (ME.test(n) || !VSSQ.test(n)) { say('fa-f fa-safe', safety()); return; }
       soft = true;
     }
+    const AVIS = /\b(que|qu est ce que) (penses?|pense) tu (de|d) (fourmi ?action|l association|votre association|vous)\b|\b(ton|votre) avis sur (fourmi ?action|l association)\b|\bfourmi ?action (c est|est ce) (bien|serieux|bon)\b/;
+    if (AVIS.test(n) && !AI) { d.append(el('p', '', 'Je suis un peu de parti pris, je vous l’accorde : j’en suis la mascotte ! Mais sincèrement, Fourmi’Action, c’est une association jeune et pleine d’énergie, qui croit qu’on apprend mieux en agissant ensemble.'));
+      d.append(el('p', '', 'Formation BAFA, Collectif jeunes où les ados montent leurs projets eux-mêmes, interventions dans les quartiers, outil immersif Sans étiquette contre les discriminations : de petites actions qui ouvrent de grandes possibilités. Elle se construit pas à pas, et c’est justement ce qui la rend vivante.'));
+      d.append(row([link('Découvrir nos actions', 'nos-actions.html', 1), link('Nous rejoindre', 'fourmi-action.html')])); happy(); return say('fa-f', d); }
     if (WHO.test(n) && !AI) { d.append(el('p', '', 'Je suis Mica, l’assistante virtuelle de Fourmi’Action : un programme qui cherche dans nos pages et nos documents, directement dans votre navigateur. Je vous montre ce qui y est écrit, avec le lien, et si je ne trouve pas, je transmets votre question à l’équipe.')); return say('fa-f', d); }
     const prevIntent = lastIntent;
     const it = intentOf(q); if (it) lastIntent = it;

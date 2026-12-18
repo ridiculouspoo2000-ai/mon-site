@@ -127,7 +127,6 @@
   /* ---------- Bulle d’accueil, selon la page ---------- */
   const TEASE = {
     index: 'Une question sur l’association ou nos actions ? Je cherche la réponse dans nos documents.',
-    bafa: 'Dates, tarifs, paiement en plusieurs fois : posez votre question.',
     'formation-bafa-orleans': 'Une question sur le BAFA à Orléans ? Je connais tous les documents.',
     'collectif-jeunes': 'Une question sur le Collectif jeunes (14-17 ans) ? Je cherche pour vous.',
     contact: 'Je peux aussi transmettre votre message à l’équipe.',
@@ -428,7 +427,7 @@
       if (rep[0] === '__ACK__') { if (!parts.length && !mood) parts.push(/\bmerci\b/.test(n) ? pick(['Avec plaisir ! Je reste disponible en bas à droite pour toute autre question.', 'De rien, c’est un plaisir !']) : pick(['Ça marche !', 'Très bien !', 'D’accord !']) + ' Je reste là si vous avez une question.'); return; }
       if (rep[0] === '__HUMAN__') { parts.push(AI ? 'Non, je suis une intelligence artificielle. Pour parler à un humain, l’équipe vous répond volontiers par mail.' : 'Ni humaine ni intelligence artificielle : je suis un petit programme qui cherche dans les pages et documents du site. Pour parler à un humain, l’équipe vous répond volontiers par mail.'); link1 = ['Écrire à l’équipe', '#ecrire']; return; }
       if (rep[0] === '__NEWS__') { parts.push('Du nouveau, oui ! Le Collectif jeunes des 14–17 ans vient d’être lancé à Saint-Jean-le-Blanc, et les dates prévues des sessions BAFA 2027 à Orléans sont en ligne.'); link1 = ['Voir les actualités', 'actualites.html']; return; }
-      if (rep[0] === '__CAN__') { parts.push('Je peux vous expliquer le BAFA, vous montrer les prochaines sessions et leurs tarifs, présenter l’association et le Collectif jeunes, ou transmettre un message à l’équipe. Essayez par exemple :'); chipsOn = true; return; }
+      if (rep[0] === '__CAN__') { parts.push('Je peux vous expliquer le BAFA, vous orienter vers le portail officiel et l’annuaire des stages, présenter l’association et le Collectif jeunes, ou transmettre un message à l’équipe. Essayez par exemple :'); chipsOn = true; return; }
       parts.push(pick(rep));
     });
     if (!parts.length) return null;
@@ -463,7 +462,7 @@
     }
     const AVIS = /\b(que|qu est ce que) (penses?|pense) tu (de|d) (fourmi ?action|l association|votre association|vous)\b|\b(ton|votre) avis sur (fourmi ?action|l association)\b|\bfourmi ?action (c est|est ce) (bien|serieux|bon)\b/;
     if (AVIS.test(n) && !AI) { d.append(el('p', '', 'Je suis un peu de parti pris, je vous l’accorde : j’en suis la mascotte ! Mais sincèrement, Fourmi’Action, c’est une association jeune et pleine d’énergie, qui croit qu’on apprend mieux en agissant ensemble.'));
-      d.append(el('p', '', 'Formation BAFA, Collectif jeunes où les ados montent leurs projets eux-mêmes, interventions dans les quartiers, outil immersif Sans étiquette contre les discriminations : de petites actions qui ouvrent de grandes possibilités. Elle se construit pas à pas, et c’est justement ce qui la rend vivante.'));
+      d.append(el('p', '', 'Collectif jeunes où les ados montent leurs projets eux-mêmes, interventions dans les quartiers, outil immersif Sans étiquette contre les discriminations : de petites actions qui ouvrent de grandes possibilités. Elle se construit pas à pas, et c’est justement ce qui la rend vivante.'));
       d.append(row([link('Découvrir nos actions', 'nos-actions.html', 1), link('Nous rejoindre', 'fourmi-action.html')])); happy(); return say('fa-f', d); }
     if (WHO.test(n) && !AI) { d.append(el('p', '', 'Je suis Mica, l’assistante virtuelle de Fourmi’Action : un programme qui cherche dans nos pages et nos documents, directement dans votre navigateur. Je vous montre ce qui y est écrit, avec le lien, et si je ne trouve pas, je transmets votre question à l’équipe.')); return say('fa-f', d); }
     const prevIntent = lastIntent;
@@ -560,7 +559,7 @@
     const nom = el('input'); nom.name = 'name'; nom.autocomplete = 'name'; nom.maxLength = 100;
     const mail = el('input'); mail.name = 'email'; mail.type = 'email'; mail.autocomplete = 'email'; mail.required = true; mail.maxLength = 160;
     const suj = el('select'); suj.name = 'subject'; SUJETS.forEach(s => { const o = el('option', '', s); o.value = s; suj.append(o); });
-    suj.value = (lastIntent && lastIntent.sujet) || (page.includes('bafa') ? 'Formation BAFA' : 'Autre demande');
+    suj.value = (lastIntent && lastIntent.sujet) || 'Autre demande';
     const msg = el('textarea'); msg.name = 'message'; msg.rows = 4; msg.required = true; msg.maxLength = 5000;
     msg.value = lastQ ? `Bonjour,\n\n${lastQ}\n\nMerci !` : 'Bonjour,\n\n';
     const trap = el('input'); trap.name = 'site'; trap.tabIndex = -1; trap.autocomplete = 'off'; trap.className = 'fa-trap'; trap.setAttribute('aria-hidden', 'true');

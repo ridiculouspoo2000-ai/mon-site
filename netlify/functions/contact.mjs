@@ -13,7 +13,7 @@ import { sendMail, mailConfigured } from "../lib/di-mail.mjs";
 export const config = { path: "/api/contact" };
 const env = (k, d = "") => (globalThis.Netlify?.env?.get?.(k) ?? process.env[k] ?? d);
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
-const SUJETS = ["Formation BAFA", "Intervention dans une structure", "Projet d’accueil collectif", "Bénévolat ou partenariat", "Autre demande"];
+const SUJETS = ["Formation", "Formation BAFA", "Sans étiquette", "Donner mon avis", "Intervention dans une structure", "Projet d’accueil collectif", "Bénévolat ou partenariat", "Autre demande"];
 const MAX_JOUR = 6;
 const propre = (s, n) => String(s ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(0, n);
 const ligne = (s, n) => propre(s, n).replace(/\s+/g, " ");

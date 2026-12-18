@@ -40,6 +40,14 @@
   }
 
   var visor = $('[data-se-visor]');
+  var lens = visor && $('.se-visor-lens', visor);
+  var inlineMq = window.matchMedia && matchMedia('(max-width: 760px), (max-width: 1199px) and (orientation: portrait)');
+  var visorInline = false;
+  function layoutVisor() {
+    visorInline = !!(inlineMq && inlineMq.matches);
+    if (visor) visor.classList.toggle('se-inline', visorInline);
+  }
+  layoutVisor();
   var morph = $('[data-se-morph]');
   var hs = $('[data-se-hs]'), hsTrack = hs && $('.se-hs-track', hs), hsBar = hs && $('.se-hs-bar i', hs);
   var steps = $('[data-se-steps]'), stepItems = steps ? $$('li', steps) : [];
@@ -58,12 +66,21 @@
   function frame() {
     var vh = innerHeight || 800;
     if (visor && !reduce) {
-      var r = visor.getBoundingClientRect();
-      var p = clamp(-r.top / Math.max(1, r.height - vh));
-      var open = ease(clamp(p / 0.62));
+      var r = visor.getBoundingClientRect(), p, open, hint, cap;
+      if (visorInline) {
+        /* image en paysage dans la page : le casque s'ouvre pendant qu'elle monte vers le centre de l'écran */
+        var y = window.scrollY || pageYOffset || 0, abs = r.top + y;
+        var s0 = Math.max(0, abs - vh * 0.92), s1 = Math.max(s0 + vh * 0.35, abs - (vh - r.height) / 2);
+        p = clamp((y - s0) / Math.max(1, s1 - s0));
+        open = ease(clamp(p / 0.8)); hint = clamp(1 - p / 0.3); cap = clamp((p - 0.72) / 0.28);
+      } else {
+        p = clamp(-r.top / Math.max(1, r.height - vh));
+        open = ease(clamp(p / 0.62)); hint = clamp(1 - p / 0.14); cap = clamp((p - 0.6) / 0.22);
+      }
       visor.style.setProperty('--o', open.toFixed(4));
-      visor.style.setProperty('--hint', clamp(1 - p / 0.14).toFixed(3));
-      visor.style.setProperty('--cap', clamp((p - 0.6) / 0.22).toFixed(3));
+      visor.style.setProperty('--hint', hint.toFixed(3));
+      visor.style.setProperty('--cap', cap.toFixed(3));
+      if (lens) { lens.style.transform = 'scale(' + (1 + open * 4.2).toFixed(3) + ')'; lens.style.opacity = clamp((0.86 - open) / 0.34).toFixed(3); }
     }
     if (morph && !reduce && !lite) {
       var m = morph.getBoundingClientRect();
@@ -97,7 +114,7 @@
   var ticking = false;
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; frame(); }); } }
   addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', function () { layoutHs(); onScroll(); });
+  addEventListener('resize', function () { layoutVisor(); layoutHs(); onScroll(); });
   addEventListener('load', function () { layoutHs(); frame(); });
   layoutHs(); frame();
 

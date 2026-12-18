@@ -40,7 +40,7 @@
   }
 
   var visor = $('[data-se-visor]');
-  var lens = visor && $('.se-visor-lens', visor);
+  var lenses = visor ? $$('.se-visor-lens', visor) : [], sep = visor && $('.se-visor-sep', visor);
   var inlineMq = window.matchMedia && matchMedia('(max-width: 760px), (max-width: 1199px) and (orientation: portrait)');
   var visorInline = false;
   function layoutVisor() {
@@ -80,7 +80,13 @@
       visor.style.setProperty('--o', open.toFixed(4));
       visor.style.setProperty('--hint', hint.toFixed(3));
       visor.style.setProperty('--cap', cap.toFixed(3));
-      if (lens) { lens.style.transform = 'scale(' + (1 + open * 4.2).toFixed(3) + ')'; lens.style.opacity = clamp((0.86 - open) / 0.34).toFixed(3); }
+      /* deux lentilles coupées au milieu, qui s'écartent et s'agrandissent comme quand on met le casque */
+      var sc = (1 + open * 4).toFixed(3), tx = (open * 62).toFixed(2), op = clamp((0.62 - open) / 0.4).toFixed(3);
+      lenses.forEach(function (l, i) {
+        l.style.transform = 'translate3d(' + (i ? '' : '-') + tx + '%,0,0) scale(' + sc + ')';
+        l.style.opacity = op;
+      });
+      if (sep) sep.style.opacity = clamp(1 - open / 0.22).toFixed(3);
     }
     if (morph && !reduce && !lite) {
       var m = morph.getBoundingClientRect();

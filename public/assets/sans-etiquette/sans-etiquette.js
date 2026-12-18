@@ -40,8 +40,42 @@
   }
 
   var visor = $('[data-se-visor]');
-  var vPin = visor && $('.se-visor-pin', visor), vImg = visor && $('.se-visor-view img', visor);
-  var vHmd = visor && $('.se-visor-hmd', visor), vHold = visor && $('.se-visor-hold', visor);
+  var vPin = visor && $('.se-visor-pin', visor);
+  var eyes = visor ? $$('.se-visor-eye', visor) : [];
+  /* photo du casque (1800 × 1200) : centre des deux lentilles et séparation entre les deux moitiés */
+  var HMD = { w: 1800, h: 1200, lens: [[642, 590], [1154, 590]], split: 898 }, SCENE = { w: 2000, h: 1094 }, ZOOM = 4, SCENE_PAD = 1.3;
+  var eyeOrigins = [];
+  function layoutEyes() {
+    if (!vPin || !eyes.length) return;
+    var W = vPin.clientWidth, H = vPin.clientHeight;
+    var k = Math.max(W / HMD.w, H / HMD.h), ox = (W - HMD.w * k) / 2, oy = (H - HMD.h * k) / 2;
+    var ks = Math.max(W / SCENE.w, H / SCENE.h) * SCENE_PAD, bw = SCENE.w * ks, bh = SCENE.h * ks, bx = (W - bw) / 2, by = (H - bh) / 2;
+    var split = ox + HMD.split * k;
+    /* l'image plein écran, légèrement agrandie pour que chaque lentille soit toujours entièrement remplie */
+    var base = $('.se-visor-view img', visor);
+    if (base) { base.style.position = 'absolute'; base.style.maxWidth = 'none'; base.style.left = bx.toFixed(1) + 'px'; base.style.top = by.toFixed(1) + 'px'; base.style.width = bw.toFixed(1) + 'px'; base.style.height = bh.toFixed(1) + 'px'; }
+    eyeOrigins = [];
+    eyes.forEach(function (eye, i) {
+      var L = [ox + HMD.lens[i][0] * k, oy + HMD.lens[i][1] * k];
+      eyeOrigins.push(L);
+      eye.style.transformOrigin = '0 0';
+      /* raccord doux entre les deux moitiés : la gauche s'arrête net sous la droite, la droite apparaît en fondu */
+      var f = Math.max(24, 70 * k);
+      if (i) {
+        var g = 'linear-gradient(to right, transparent ' + (split - f).toFixed(1) + 'px, #000 ' + (split + f).toFixed(1) + 'px)';
+        eye.style.webkitMaskImage = g; eye.style.maskImage = g;
+      } else {
+        var c = 'inset(0 ' + (W - split - f - 6).toFixed(1) + 'px 0 0)';
+        eye.style.clipPath = c; eye.style.webkitClipPath = c;
+      }
+      /* le quartier vu dans chaque lentille : une fois le zoom fini, il tombe exactement sur l'image plein écran */
+      var sc = $('.se-eye-scene', eye);
+      sc.style.left = (L[0] + (bx - L[0]) / ZOOM).toFixed(1) + 'px';
+      sc.style.top = (L[1] + (by - L[1]) / ZOOM).toFixed(1) + 'px';
+      sc.style.width = (bw / ZOOM).toFixed(1) + 'px';
+      sc.style.height = (bh / ZOOM).toFixed(1) + 'px';
+    });
+  }
   var vHint = visor && $('.se-visor-hint', visor), vCap = visor && $('.se-visor-cap', visor), vDim = visor && $('.se-visor-dim', visor);
   var inlineMq = window.matchMedia && matchMedia('(max-width: 760px), (max-width: 1199px) and (orientation: portrait)');
   var visorInline = false, visorAbs = 0, visorH = 0, visorBH = 0, last = {};
@@ -55,6 +89,7 @@
     } else visor.style.removeProperty('--se-bh');
     visorAbs = visor.getBoundingClientRect().top + (window.scrollY || pageYOffset || 0);
     visorH = visor.offsetHeight;
+    layoutEyes();
     last = {};
   }
   /* n'écrit dans la page que si la valeur change : moins de travail pour le navigateur */
@@ -65,15 +100,18 @@
     else { s0 = visorAbs; s1 = visorAbs + visorH - vh; }
     if (y < s0 - vh * 1.2 || y > s1 + vh * 1.2) return;     // hors écran : rien à faire
     var p = clamp((y - s0) / Math.max(1, s1 - s0));
-    /* 1. le casque tenu à bout de bras, puis porté aux yeux */
-    var lift = ease(clamp((p - 0.06) / 0.36));
-    put(vHold, 'ht', 'transform', 'translate3d(0,0,0) scale(' + (1 + lift * 3.4).toFixed(3) + ')');
-    put(vHold, 'ho', 'opacity', (1 - clamp((p - 0.3) / 0.12)).toFixed(3));
-    /* 2. à travers les lentilles, puis 3. le casque est mis : la scène remplit l'écran */
-    var on = ease(clamp((p - 0.44) / 0.3));
-    put(vHmd, 'mt', 'transform', 'translate3d(0,0,0) scale(' + (1 + on * 3.2).toFixed(3) + ')');
-    put(vHmd, 'mo', 'opacity', (1 - clamp((p - 0.52) / 0.12)).toFixed(3));
-    put(vImg, 'it', 'transform', 'translate3d(0,0,0) scale(' + (1.12 - 0.12 * on).toFixed(4) + ')');
+    /* on approche le casque des yeux : chaque lentille grandit autour de son centre jusqu'à remplir la vue,
+       puis les bords du casque s'effacent (le quartier vu dans les lentilles est déjà aligné sur l'image plein écran) */
+    var on = ease(clamp((p - 0.06) / 0.6));
+    var z = (1 + (ZOOM - 1) * on).toFixed(4), eo = (1 - clamp((p - 0.6) / 0.14)).toFixed(3);
+    /* au début, les deux moitiés grandissent ensemble (pas de raccord visible) ; à la fin, chacune autour de sa lentille */
+    var t = Math.pow(on, 3.5), zs = +z;
+    eyes.forEach(function (eye, i) {
+      var L = eyeOrigins[i] || [0, 0], M = eyeOrigins.length > 1 ? [(eyeOrigins[0][0] + eyeOrigins[1][0]) / 2, L[1]] : L;
+      var Ox = M[0] + (L[0] - M[0]) * t, Oy = L[1];
+      put(eye, 'et' + i, 'transform', 'translate3d(' + ((1 - zs) * Ox).toFixed(1) + 'px,' + ((1 - zs) * Oy).toFixed(1) + 'px,0) scale(' + z + ')');
+      put(eye, 'eo' + i, 'opacity', eo);
+    });
     put(vHint, 'hi', 'opacity', clamp(1 - p / 0.08).toFixed(3));
     var cap = clamp((p - 0.8) / 0.15);
     put(vCap, 'co', 'opacity', cap.toFixed(3));

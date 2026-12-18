@@ -346,12 +346,12 @@ html.perf-lite.se-js [data-se-r]{filter:none!important}
    4. le casque est mis, la scène occupe tout l'écran. Seuls transform et opacity sont animés (fluide sur iPad). */
 .se-visor{position:relative;height:300vh;margin:10px 0 0}
 .se-visor-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#04070c}
-.se-visor-view,.se-visor-hmd,.se-visor-hold{position:absolute;inset:0;backface-visibility:hidden}
-.se-visor-view img,.se-visor-hold img{display:block;width:100%;height:100%;object-fit:cover}
-.se-visor-view img{object-position:50% 58%;transform:scale(1.12);will-change:transform}
-.se-visor-hmd{background:url(casque-interieur.svg) center/cover no-repeat;transform-origin:50% 46%;will-change:transform,opacity}
-.se-visor-hold{transform-origin:51% 64%;will-change:transform,opacity}
-.se-visor-hold img{object-position:51% 50%}
+.se-visor-view,.se-visor-eye{position:absolute;inset:0;backface-visibility:hidden}
+.se-visor-view img{display:block;width:100%;height:100%;object-fit:cover}
+.se-visor-view img{object-position:50% 50%}
+.se-visor-eye{overflow:visible;will-change:transform,opacity}
+.se-visor-eye img{position:absolute;display:block;max-width:none}
+.se-eye-hmd{left:0;top:0;width:100%;height:100%;object-fit:cover}
 .se-visor-hint{position:absolute;left:0;right:0;bottom:6vh;margin:0;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:15px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 2px 18px rgba(0,0,0,.55);will-change:opacity}
 .se-visor-hint i{width:24px;height:38px;border-radius:14px;border:2px solid rgba(255,255,255,.85);position:relative}
 .se-visor-hint i::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:se-wheel 1.6s ease-in-out infinite}
@@ -363,7 +363,6 @@ html.perf-lite.se-js [data-se-r]{filter:none!important}
    le reste de la page s'assombrit pour attirer le regard */
 .se-visor.se-inline{height:calc(var(--se-bh,56vw) + 150vh)}
 .se-visor.se-inline .se-visor-pin{top:calc(50svh - var(--se-bh,56vw) / 2);height:var(--se-bh,56vw);width:calc(100% - 24px);max-width:1100px;margin:0 auto;border-radius:22px;transform:translateZ(0);z-index:2001}
-.se-visor.se-inline .se-visor-view img{object-position:50% 50%}
 .se-visor.se-inline .se-visor-dim{display:block;position:fixed;inset:-10vh 0;background:rgba(6,10,18,.62);opacity:0;pointer-events:none;z-index:2000;will-change:opacity}
 .se-visor.se-inline .se-visor-hint{bottom:10px;gap:5px;font-size:11px}
 .se-visor.se-inline .se-visor-hint i{width:16px;height:25px;border-width:1.5px}
@@ -374,6 +373,5 @@ html.perf-lite.se-js [data-se-r]{filter:none!important}
 /* mouvement réduit : image fixe, sans casque */
 html.se-still .se-visor{height:auto}
 html.se-still .se-visor-pin{position:relative;top:auto;height:auto;aspect-ratio:2000/1094;width:calc(100% - 40px);max-width:1400px;margin:0 auto;border-radius:var(--r-xl)}
-html.se-still .se-visor-view img{transform:none}
-html.se-still .se-visor-hmd,html.se-still .se-visor-hold,html.se-still .se-visor-hint,html.se-still .se-visor-dim{display:none}
+html.se-still .se-visor-eye,html.se-still .se-visor-hint,html.se-still .se-visor-dim{display:none}
 html.se-still .se-visor-cap{opacity:1}

@@ -17,7 +17,7 @@
   const aiPaused = () => (store.get('aiPause') || 0) > Date.now();
   if (aiPaused()) AI = false;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const SUJETS = ['Formation BAFA', 'Intervention dans une structure', 'Projet d’accueil collectif', 'Bénévolat ou partenariat', 'Autre demande'];
+  const SUJETS = ['Formation', 'Intervention dans une structure', 'Projet d’accueil collectif', 'Bénévolat ou partenariat', 'Autre demande'];
   const page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
 
   /* ---------- La mascotte (dessin original) ---------- */
@@ -126,7 +126,7 @@
 
   /* ---------- Bulle d’accueil, selon la page ---------- */
   const TEASE = {
-    index: 'Une question sur l’association ou le BAFA ? Je cherche la réponse dans nos documents.',
+    index: 'Une question sur l’association ou nos actions ? Je cherche la réponse dans nos documents.',
     bafa: 'Dates, tarifs, paiement en plusieurs fois : posez votre question.',
     'formation-bafa-orleans': 'Une question sur le BAFA à Orléans ? Je connais tous les documents.',
     'collectif-jeunes': 'Une question sur le Collectif jeunes (14-17 ans) ? Je cherche pour vous.',
@@ -143,7 +143,7 @@
     bubbleTxt.textContent = '';
     if (first) {
       const t = el('span', 'fa-meet-t'); const nm = el('b'); nm.append('Bonjour, je suis Mica', el('span', 'fa-badge', AI ? 'Intelligence artificielle' : 'Assistante virtuelle'));
-      t.append(nm, el('span', '', AI ? 'Discutons ! Posez-moi vos questions sur le BAFA, nos actions ou l’association, ou demandez-moi simplement comment je vais.' : 'Une question sur le BAFA, l’association ou nos actions ? Je cherche la réponse pour vous dans nos documents.'));
+      t.append(nm, el('span', '', AI ? 'Discutons ! Posez-moi vos questions sur nos actions ou l’association, ou demandez-moi simplement comment je vais.' : 'Une question sur le BAFA, l’association ou nos actions ? Je cherche la réponse pour vous dans nos documents.'));
       bubbleTxt.append(meet, t); store.set('met', 1);
     } else bubbleTxt.textContent = TEASE[page] || 'Une question ? Je cherche dans tous les documents du site.';
     root.classList.add('fa-teasing'); setState('wave');
@@ -313,14 +313,14 @@
     return w;
   }
   const SUGG = {
-    index: ['Où passer son BAFA à Orléans ?', 'Combien coûte le BAFA ?', 'C’est quoi le Collectif jeunes ?', 'Écrire à l’équipe'],
+    index: ['C’est quoi Sans étiquette ?', 'C’est quoi le Collectif jeunes ?', 'Que fait Fourmi’Action ?', 'Écrire à l’équipe'],
     bafa: ['Quelles sont les dates 2027 ?', 'Peut-on payer en plusieurs fois ?', 'Comment trouver un stage pratique ?', 'Écrire à l’équipe'],
     'formation-bafa-orleans': ['Quelles aides pour financer ?', 'Peut-on payer en plusieurs fois ?', 'Les inscriptions sont-elles ouvertes ?', 'Écrire à l’équipe'],
     'collectif-jeunes': ['Combien ça coûte ?', 'Comment s’inscrire au collectif ?', 'Droit à l’image', 'Écrire à l’équipe']
   };
   function greet() {
     const d = el('div');
-    d.append(el('p', '', AI ? 'Bonjour, je suis Mica, l’intelligence artificielle de Fourmi’Action. Discutez avec moi comme vous voulez : je réponds à vos questions sur nos actions, le BAFA ou l’association, et je m’appuie sur nos documents pour vous donner les bonnes infos.'
+    d.append(el('p', '', AI ? 'Bonjour, je suis Mica, l’intelligence artificielle de Fourmi’Action. Discutez avec moi comme vous voulez : je réponds à vos questions sur nos actions ou l’association, et je m’appuie sur nos documents pour vous donner les bonnes infos.'
                             : 'Bonjour, je suis Mica, l’assistante virtuelle de Fourmi’Action. Posez votre question : je cherche dans nos pages et nos documents, et je vous indique où se trouve la réponse.'));
     d.append(chips(SUGG[page] || SUGG.index));
     say('fa-f', d);
@@ -334,7 +334,7 @@
   // La vision de Fourmi’Action (reprise de ses pages), pour répondre aux questions d’avis.
   const VIEWS = {
     animation: ['Pour Fourmi’Action, encadrer des enfants et des jeunes n’est ni une garderie ni un simple travail d’appoint : c’est une mission d’intérêt général, essentielle pour construire les citoyens de demain. D’où une animation exigeante, concrète et sécurisante.', 'Notre histoire', 'fourmi-action.html#histoire'],
-    bafa: ['Pour Fourmi’Action, le BAFA s’apprend en faisant : expérimenter, observer, échanger, puis essayer à nouveau, dans un cadre bienveillant et avec un vrai accompagnement jusqu’au stage pratique.', 'Découvrir le BAFA', 'bafa.html#decouvrir'],
+    bafa: ['Pour Fourmi’Action, l’animation s’apprend en faisant : expérimenter, observer, échanger, puis essayer à nouveau, dans un cadre bienveillant. L’association ne propose pas de session BAFA pour le moment : le portail officiel liste les organismes habilités.', 'Portail officiel BAFA-BAFD', 'https://bafa-bafd.jeunes.gouv.fr/'],
     education: ['L’éducation populaire, pour Fourmi’Action, c’est permettre à chacun de développer sa capacité à comprendre, à choisir et à agir, à tout âge, en reliant la réflexion à l’action.', 'Le projet éducatif', 'fourmi-action.html#projet'],
     jeune: ['Fourmi’Action croit au pouvoir d’agir des jeunes : dans le Collectif jeunes, ce sont eux qui choisissent et organisent leur projet, avec un adulte référent à leurs côtés.', 'Le Collectif jeunes', 'collectif-jeunes.html'],
     cooperation: ['Comme dans une fourmilière, Fourmi’Action pense qu’un groupe solidaire, diversifié et bienveillant produit des réponses plus riches qu’une personne seule.', 'Nos valeurs', 'fourmi-action.html#projet'],

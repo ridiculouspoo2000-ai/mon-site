@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<radialGradient id="body" cx="50%" cy="46%" r="75%"><stop offset="0" stop-color="#2a2e35"/><stop offset=".55" stop-color="#15181d"/><stop offset="1" stop-color="#050608"/></radialGradient>
+<radialGradient id="lens"><stop offset=".9" stop-opacity="1"/><stop offset="1" stop-opacity="0"/></radialGradient>
+<radialGradient id="rim"><stop offset=".86" stop-color="#000" stop-opacity="0"/><stop offset=".97" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<clipPath id="cl"><rect x="0" y="0" width="794" height="900"/></clipPath>
+<clipPath id="cr"><rect x="806" y="0" width="794" height="900"/></clipPath>
+<mask id="m"><rect width="1600" height="900" fill="#fff"/>
+<circle clip-path="url(#cl)" cx="566" cy="420" r="282" fill="url(#lens)"/>
+<circle clip-path="url(#cr)" cx="1034" cy="420" r="282" fill="url(#lens)"/>
+</mask>
+<linearGradient id="nose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1e24"/><stop offset="1" stop-color="#07080a"/></linearGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#body)" mask="url(#m)"/>
+<circle clip-path="url(#cl)" cx="566" cy="420" r="282" fill="url(#rim)"/>
+<circle clip-path="url(#cr)" cx="1034" cy="420" r="282" fill="url(#rim)"/>
+<g clip-path="url(#cl)"><circle cx="566" cy="420" r="281" fill="none" stroke="#3a404a" stroke-width="3" opacity=".7"/></g>
+<g clip-path="url(#cr)"><circle cx="1034" cy="420" r="281" fill="none" stroke="#3a404a" stroke-width="3" opacity=".7"/></g>
+<path d="M686 900 C700 790 745 668 800 668 C855 668 900 790 914 900 Z" fill="url(#nose)"/>
+<path d="M745 760 C770 700 830 700 855 760" fill="none" stroke="#2e333b" stroke-width="4" opacity=".6"/>
+</svg>

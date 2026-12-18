@@ -341,39 +341,23 @@ html.perf-lite.se-js [data-se-r]{filter:none!important}
 
 
 
-/* ---------- Mettre le casque : vue à la première personne ----------
-   1. une personne tient le casque ; 2. elle le porte à ses yeux ; 3. on voit le quartier à travers les deux lentilles ;
-   4. le casque est mis, la scène occupe tout l'écran. Seuls transform et opacity sont animés (fluide sur iPad). */
-.se-visor{position:relative;height:300vh;margin:10px 0 0}
-.se-visor-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#04070c}
-.se-visor-view,.se-visor-lens,.se-visor-hold{position:absolute;inset:0;backface-visibility:hidden}
-.se-visor-view img{display:block;width:100%;height:100%;object-fit:cover}
-.se-visor-view img{object-position:50% 50%}
-.se-visor-lens{will-change:transform,opacity;pointer-events:none}
-.se-visor-lens svg{position:absolute;left:0;top:0;display:block}
-.se-visor-hold{transform-origin:50% 49%;will-change:transform,opacity}
-.se-visor-hold img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;max-width:none}
-.se-hold-dark{position:absolute;inset:0;background:#04070c;opacity:0;will-change:opacity}
-.se-visor-hint{position:absolute;left:0;right:0;bottom:6vh;margin:0;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:15px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 2px 18px rgba(0,0,0,.55);will-change:opacity}
-.se-visor-hint i{width:24px;height:38px;border-radius:14px;border:2px solid rgba(255,255,255,.85);position:relative}
-.se-visor-hint i::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:se-wheel 1.6s ease-in-out infinite}
-.se-visor-cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:22vh max(24px,calc(50vw - 560px)) 9vh;color:#fff;opacity:0;display:flex;flex-direction:column;gap:6px;background:linear-gradient(to top,rgba(4,7,12,.72),rgba(4,7,12,0));will-change:opacity,transform}
-.se-visor-cap b{font-family:var(--display);font-size:clamp(34px,5vw,68px);letter-spacing:-.045em;line-height:1}
-.se-visor-cap span{font-size:clamp(17px,1.6vw,21px);color:#dbe3ee;max-width:620px}
-.se-visor-dim{display:none}
-/* téléphone et tablette en portrait : l'image reste en paysage et s'arrête au milieu de l'écran pendant l'animation ;
-   le reste de la page s'assombrit pour attirer le regard */
-.se-visor.se-inline{height:calc(var(--se-bh,56vw) + 150vh)}
-.se-visor.se-inline .se-visor-pin{top:calc(50svh - var(--se-bh,56vw) / 2);height:var(--se-bh,56vw);width:calc(100% - 24px);max-width:1100px;margin:0 auto;border-radius:22px;transform:translateZ(0);z-index:2001}
-.se-visor.se-inline .se-visor-dim{display:block;position:fixed;inset:-10vh 0;background:rgba(6,10,18,.62);opacity:0;pointer-events:none;z-index:2000;will-change:opacity}
-.se-visor.se-inline .se-visor-hint{bottom:10px;gap:5px;font-size:11px}
-.se-visor.se-inline .se-visor-hint i{width:16px;height:25px;border-width:1.5px}
-.se-visor.se-inline .se-visor-hint i::after{top:4px;height:6px;width:3px;margin-left:-1.5px}
-.se-visor.se-inline .se-visor-cap{padding:40px 16px 14px;gap:3px}
-.se-visor.se-inline .se-visor-cap b{font-size:clamp(24px,6.4vw,44px)}
-.se-visor.se-inline .se-visor-cap span{font-size:clamp(13px,3.3vw,19px)}
-/* mouvement réduit : image fixe, sans casque */
-html.se-still .se-visor{height:auto}
-html.se-still .se-visor-pin{position:relative;top:auto;height:auto;aspect-ratio:2000/1094;width:calc(100% - 40px);max-width:1400px;margin:0 auto;border-radius:var(--r-xl)}
-html.se-still .se-visor-lens,html.se-still .se-visor-hold,html.se-still .se-visor-hint,html.se-still .se-visor-dim{display:none}
-html.se-still .se-visor-cap{opacity:1}
+/* ---------- Mettre le casque : vidéo à la première personne ----------
+   La vidéo se lance quand elle arrive au milieu de l'écran (lecture vidéo native : fluide sur iPad et téléphone). */
+.se-visor{position:relative;margin:10px 0 0;padding:0 20px}
+.se-visor-box{position:relative;max-width:1400px;margin:0 auto;aspect-ratio:16/9;border-radius:var(--r-xl,28px);overflow:hidden;background:#04070c;box-shadow:0 30px 80px rgba(4,7,12,.35);z-index:2}
+.se-visor-vid{display:block;width:100%;height:100%;object-fit:cover}
+.se-visor-hint{position:absolute;left:0;right:0;bottom:22px;margin:0;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 2px 18px rgba(0,0,0,.6);transition:opacity .5s}
+.se-visor-hint i{width:22px;height:34px;border-radius:13px;border:2px solid rgba(255,255,255,.85);position:relative}
+.se-visor-hint i::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:7px;margin-left:-2px;border-radius:2px;background:#fff;animation:se-wheel 1.6s ease-in-out infinite}
+.se-visor.on .se-visor-hint{opacity:0}
+.se-visor-cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:120px clamp(20px,4vw,56px) clamp(20px,3.4vw,44px);color:#fff;display:flex;flex-direction:column;gap:6px;background:linear-gradient(to top,rgba(4,7,12,.75),rgba(4,7,12,0));opacity:0;transform:translateY(14px);transition:opacity .8s,transform .8s;pointer-events:none}
+.se-visor-cap b{font-family:var(--display);font-size:clamp(28px,4.6vw,64px);letter-spacing:-.045em;line-height:1}
+.se-visor-cap span{font-size:clamp(14px,1.6vw,20px);color:#dbe3ee;max-width:620px}
+.se-visor.fin .se-visor-cap{opacity:1;transform:none}
+.se-visor-replay{position:absolute;top:16px;right:16px;display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border:0;border-radius:999px;background:rgba(255,255,255,.88);color:#0b1b2e;font:600 14px/1 inherit;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.se-visor-replay svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* téléphone et tablette en portrait : pendant la vidéo, le reste de la page s'assombrit pour attirer le regard */
+.se-visor-dim{position:fixed;inset:-10vh 0;background:rgba(6,10,18,.6);opacity:0;pointer-events:none;z-index:2000;transition:opacity .6s}
+.se-visor.se-inline .se-visor-box{z-index:2001}
+.se-visor.se-inline.on:not(.fin) .se-visor-dim{opacity:1}
+@media(max-width:760px){.se-visor{padding:0 12px}.se-visor-box{border-radius:22px}.se-visor-hint{bottom:12px;font-size:11px;gap:6px}.se-visor-hint i{width:16px;height:25px;border-width:1.5px}.se-visor-hint i::after{top:4px;height:6px;width:3px;margin-left:-1.5px}.se-visor-cap{padding:60px 16px 14px;gap:3px}.se-visor-replay{top:10px;right:10px;padding:7px 12px;font-size:12.5px}}

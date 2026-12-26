@@ -39,31 +39,40 @@
     if (reduce) wordEls.forEach(function (s) { s.classList.add('on'); });
   }
 
-  /* casque : la vidéo se lance quand elle arrive au milieu de l'écran, une seule fois ; « Revoir » la relance */
+  /* casque : même effet que la vidéo du Collectif jeunes (l'agrandissement au défilement est fait par fx.js).
+     Ici, seulement la lecture : elle démarre quand la vidéo arrive à l'écran, se lit en entier, et le défilement
+     ne la met jamais en pause ; à la fin, « Vous y êtes » et « Revoir ». */
   var visor = $('[data-se-visor]'), vid = visor && $('.se-visor-vid', visor), replay = visor && $('.se-visor-replay', visor);
-  var inlineMq = window.matchMedia && matchMedia('(max-width: 760px), (max-width: 1199px) and (orientation: portrait)');
-  function layoutVisor() { if (visor) visor.classList.toggle('se-inline', !!(inlineMq && inlineMq.matches)); }
+  var vpin = visor && $('.fx-zoom-pin', visor);
   if (visor && vid) {
-    layoutVisor();
-    var played = false;
-    var go = function () {
-      visor.classList.add('on'); visor.classList.remove('fin'); if (replay) replay.hidden = true;
-      try { vid.currentTime = 0; } catch (e) {}
-      var pr = vid.play(); if (pr && pr.catch) pr.catch(function () { visor.classList.remove('on'); if (replay) { replay.hidden = false; replay.lastChild.textContent = 'Mettre le casque'; } });
+    var vPlayed = false;
+    var setReplay = function (label) {
+      if (!replay) return; replay.hidden = false; replay.textContent = '';
+      replay.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>' + label);
     };
-    vid.addEventListener('ended', function () { visor.classList.add('fin'); if (replay) { replay.hidden = false; replay.textContent = ''; replay.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Revoir'); } });
+    var go = function () {
+      vPlayed = true;
+      visor.classList.add('on'); visor.classList.remove('fin'); if (replay) replay.hidden = true;
+      root.classList.add('se-playing');
+      try { vid.currentTime = 0; } catch (e) {}
+      var pr = vid.play();
+      if (pr && pr.catch) pr.catch(function () { visor.classList.remove('on'); root.classList.remove('se-playing'); setReplay('Mettre le casque'); });
+    };
+    vid.addEventListener('ended', function () { root.classList.remove('se-playing'); visor.classList.add('fin'); setReplay('Revoir'); });
     if (replay) replay.addEventListener('click', go);
-    if (reduce || !('IntersectionObserver' in window)) {
-      /* mouvement réduit : pas de lecture automatique, un bouton pour lancer la vidéo */
-      if (replay) { replay.hidden = false; replay.lastChild.textContent = 'Mettre le casque'; }
-    } else {
-      /* on charge la vidéo un peu avant qu'elle n'arrive à l'écran */
-      new IntersectionObserver(function (en, ob) { if (en[0].isIntersecting) { vid.preload = 'auto'; ob.disconnect(); } }, { rootMargin: '600px 0px' }).observe(visor);
-      new IntersectionObserver(function (en) {
-        var e = en[0];
-        if (e.intersectionRatio >= 0.7 && !played) { played = true; go(); }
-        else if (e.intersectionRatio < 0.2 && !vid.paused) { vid.pause(); visor.classList.add('fin'); if (replay) replay.hidden = false; }
-      }, { threshold: [0, 0.2, 0.7, 1] }).observe($('.se-visor-box', visor));
+    if (reduce) setReplay('Mettre le casque');
+    else {
+      var watch = function () {
+        if (vPlayed) return;
+        var vh = innerHeight || 800, ok;
+        if (vpin && getComputedStyle(vpin).position === 'sticky') { var r = visor.getBoundingClientRect(); ok = r.top <= vh * 0.15 && r.bottom > vh; }
+        else { var b = vid.getBoundingClientRect(); ok = b.top >= -b.height * 0.3 && b.bottom <= vh + b.height * 0.3; }
+        if (ok) { removeEventListener('scroll', onVis); go(); }
+      };
+      var vt = false, onVis = function () { if (!vt) { vt = true; requestAnimationFrame(function () { vt = false; watch(); }); } };
+      addEventListener('scroll', onVis, { passive: true });
+      addEventListener('load', watch);
+      watch();
     }
   }
   var last = {};
@@ -73,8 +82,11 @@
   var phone = $('[data-se-float]');
   var hsOn = false, hsMax = 0;
 
-  function layoutHs() {
+  var hsW = 0, hsH = 0;
+  function layoutHs(force) {
     if (!hs) return;
+    if (!force && innerWidth === hsW && Math.abs(innerHeight - hsH) < 120) return; /* barre de Safari : rien ne bouge */
+    hsW = innerWidth; hsH = innerHeight;
     hsOn = !reduce && innerWidth > 900;
     hs.classList.toggle('se-hs-on', hsOn);
     if (!hsOn) { hs.style.height = ''; hsTrack.style.transform = ''; return; }
@@ -125,9 +137,9 @@
   var ticking = false;
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; frame(); }); } }
   addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', function () { layoutVisor(); layoutHs(); onScroll(); });
-  addEventListener('load', function () { layoutVisor(); layoutHs(); frame(); });
-  layoutHs(); frame();
+  addEventListener('resize', function () { layoutHs(); onScroll(); });
+  addEventListener('load', function () { layoutHs(true); frame(); });
+  layoutHs(true); frame();
 
   /* points de vue : la scène / le ressenti */
   var sw = $('[data-se-switch]');

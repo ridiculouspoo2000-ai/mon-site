@@ -39,27 +39,11 @@
     if (reduce) wordEls.forEach(function (s) { s.classList.add('on'); });
   }
 
-  /* casque : quand la vidéo arrive en haut de l'écran, elle reste fixée, s'agrandit jusqu'à occuper tout l'écran et se lit
-     en entier. Le défilement ne la met jamais en pause et ne fait jamais bouger la page ; à la fin, elle reprend sa place. */
+  /* casque : même effet que la vidéo du Collectif jeunes (l'agrandissement au défilement est fait par fx.js).
+     Ici, seulement la lecture : elle démarre quand la vidéo arrive à l'écran, se lit en entier, et le défilement
+     ne la met jamais en pause ; à la fin, « Vous y êtes » et « Revoir ». */
   var visor = $('[data-se-visor]'), vid = visor && $('.se-visor-vid', visor), replay = visor && $('.se-visor-replay', visor);
-  var pin = visor && $('.se-visor-pin', visor);
-  var vW = 0, vH = 0;
-  function layoutVisor(force) {
-    if (!visor || reduce) return;
-    var W = pin.clientWidth, H = pin.clientHeight;
-    /* la barre de Safari qui apparaît ou disparaît ne doit rien recalculer (sinon la page saute) */
-    if (!force && W === vW && Math.abs(H - vH) < 120) return;
-    vW = W; vH = H;
-    var phone = W <= 760, land = W / H >= 1.2;
-    var fw = land ? Math.max(W, H * 16 / 9) : W, fh = fw * 9 / 16;     /* plein écran : toute la page en paysage, vidéo entière en portrait */
-    var sw = phone ? W - 24 : Math.min(1400, W - 40), sh = sw * 9 / 16; /* petite : la largeur du texte */
-    var s0 = sw / fw, top = phone ? 12 : (H - sh) / 2, dy = top + sh / 2 - H / 2, R = phone ? 22 : 28;
-    var st = visor.style;
-    st.setProperty('--vw', fw.toFixed(1) + 'px'); st.setProperty('--vh', fh.toFixed(1) + 'px');
-    st.setProperty('--s0', s0.toFixed(4)); st.setProperty('--dy', dy.toFixed(1) + 'px'); st.setProperty('--r0', (R / s0).toFixed(1) + 'px');
-    st.setProperty('--ux', ((W - sw) / 2).toFixed(1) + 'px'); st.setProperty('--uy', top.toFixed(1) + 'px');
-    st.setProperty('--uw', sw.toFixed(1) + 'px'); st.setProperty('--uh', sh.toFixed(1) + 'px'); st.setProperty('--ur', R + 'px');
-  }
+  var vpin = visor && $('.fx-zoom-pin', visor);
   if (visor && vid) {
     var vPlayed = false;
     var setReplay = function (label) {
@@ -69,25 +53,25 @@
     var go = function () {
       vPlayed = true;
       visor.classList.add('on'); visor.classList.remove('fin'); if (replay) replay.hidden = true;
-      if (!reduce) visor.classList.add('full');
       root.classList.add('se-playing');
       try { vid.currentTime = 0; } catch (e) {}
       var pr = vid.play();
-      if (pr && pr.catch) pr.catch(function () { visor.classList.remove('on', 'full'); root.classList.remove('se-playing'); setReplay('Mettre le casque'); });
+      if (pr && pr.catch) pr.catch(function () { visor.classList.remove('on'); root.classList.remove('se-playing'); setReplay('Mettre le casque'); });
     };
-    vid.addEventListener('ended', function () { visor.classList.remove('full'); root.classList.remove('se-playing'); visor.classList.add('fin'); setReplay('Revoir'); });
+    vid.addEventListener('ended', function () { root.classList.remove('se-playing'); visor.classList.add('fin'); setReplay('Revoir'); });
     if (replay) replay.addEventListener('click', go);
     if (reduce) setReplay('Mettre le casque');
     else {
-      layoutVisor(true);
-      /* lancement : la vidéo est arrivée en haut de l'écran (elle y reste fixée pendant la lecture) */
       var watch = function () {
         if (vPlayed) return;
-        var r = visor.getBoundingClientRect(), vh = innerHeight || 800;
-        if (r.top <= vh * 0.1 && r.bottom > vh * 0.6) { removeEventListener('scroll', onVis); go(); }
+        var vh = innerHeight || 800, ok;
+        if (vpin && getComputedStyle(vpin).position === 'sticky') { var r = visor.getBoundingClientRect(); ok = r.top <= vh * 0.15 && r.bottom > vh; }
+        else { var b = vid.getBoundingClientRect(); ok = b.top >= -b.height * 0.3 && b.bottom <= vh + b.height * 0.3; }
+        if (ok) { removeEventListener('scroll', onVis); go(); }
       };
       var vt = false, onVis = function () { if (!vt) { vt = true; requestAnimationFrame(function () { vt = false; watch(); }); } };
       addEventListener('scroll', onVis, { passive: true });
+      addEventListener('load', watch);
       watch();
     }
   }
@@ -153,8 +137,8 @@
   var ticking = false;
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; frame(); }); } }
   addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', function () { layoutVisor(); layoutHs(); onScroll(); });
-  addEventListener('load', function () { layoutVisor(true); layoutHs(true); frame(); });
+  addEventListener('resize', function () { layoutHs(); onScroll(); });
+  addEventListener('load', function () { layoutHs(true); frame(); });
   layoutHs(true); frame();
 
   /* points de vue : la scène / le ressenti */

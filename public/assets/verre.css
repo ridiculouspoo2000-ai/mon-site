@@ -139,3 +139,8 @@ html.perf-lite header,html.perf-lite.theme-verre header,html.perf-lite header na
 html.perf-lite .nav-dim,html.perf-lite .anchors,html.perf-lite .ap-lb{-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
 html.perf-lite .lg-orbs{will-change:auto}
 html.perf-lite .hero-visual:before{filter:blur(30px)}
+
+/* Petites étiquettes au-dessus des titres (« Formation BAFA · Orléans »…) : même écriture que le reste de la page,
+   façon Apple — minuscules, semi-gras, sans lettres espacées */
+html .eyebrow{text-transform:none!important;letter-spacing:-.01em!important;font-size:15px!important;font-weight:600!important;font-variant:normal}
+@media(max-width:760px){html .eyebrow{font-size:14px!important}}

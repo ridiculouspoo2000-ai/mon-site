@@ -359,3 +359,15 @@ header nav .nav-fly a[href$="bafa.html"]:hover{background:rgba(20,47,70,.05);col
 /* petit logo de domaine au-dessus des intitulés (Nos actions, accueil) */
 .dom-logo.dom-logo-sm{width:min(190px,62%);margin:0 0 12px}
 .dom-logo-sm + .eyebrow{display:block}
+
+/* Collectif jeunes : couleurs de la marque (bleu « Collectif », orange « jeunes », comme le logo Fourmi'Action), avec un reflet qui passe une fois */
+.cj-brand .cj-c,.cj-brand .cj-j,.cj-tile.logo strong.cj-brand .cj-c,.cj-tile.logo strong.cj-brand .cj-j{font-style:normal;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;background-size:260% 100%;background-position:0 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.cj-brand .cj-c{background-image:linear-gradient(100deg,#204c80 0 38%,#6f93cf 48%,#204c80 58% 100%)}
+.cj-brand .cj-j{background-image:linear-gradient(100deg,#c46028 0 38%,#f5a66e 48%,#c46028 58% 100%);padding:0 .09em .08em;margin:0 -.09em}
+.cj-tile.logo strong.cj-brand{background:none;-webkit-text-fill-color:initial;color:inherit}
+html.ap-motion .cj-brand .cj-c,html.ap-motion .cj-brand .cj-j{background-position:100% 0;animation:cj-shine 1.8s cubic-bezier(.5,0,.3,1) .9s both}
+html.ap-motion .cj-brand .cj-j{animation-delay:1.15s}
+@keyframes cj-shine{from{background-position:100% 0}to{background-position:0 0}}
+.cj-tile.logo strong.cj-brand span{font-size:inherit;color:transparent}
+/* l'animation de remplissage au défilement (le mot passe du gris à la couleur) est gardée, en orange */
+html.ap-scenes .cj-brand .cj-j.fx-fill{background-image:linear-gradient(#c46028,#c46028),linear-gradient(#cfd5dc,#cfd5dc)!important;background-size:var(--f,0%) 100%,100% 100%!important;background-position:0 0!important;background-repeat:no-repeat!important;animation:none!important}

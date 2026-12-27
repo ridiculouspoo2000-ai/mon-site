@@ -144,3 +144,11 @@ html.perf-lite .hero-visual:before{filter:blur(30px)}
    façon Apple — minuscules, semi-gras, sans lettres espacées */
 html .eyebrow{text-transform:none!important;letter-spacing:-.01em!important;font-size:15px!important;font-weight:600!important;font-variant:normal}
 @media(max-width:760px){html .eyebrow{font-size:14px!important}}
+
+/* iPhone et téléphones : le flou « verre » est recalculé à chaque image par-dessus les animations, ce qui fait ramer Safari.
+   Sur téléphone tactile, on le remplace par des fonds presque opaques (même rendu clair, beaucoup plus fluide). */
+@media (hover:none) and (max-width:760px){
+  html *,html *::before,html *::after,html.perf-lite header,html.perf-lite.theme-verre header,html.perf-lite header nav,html.theme-verre header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html header,html.theme-verre header,html.perf-lite header{background:rgba(250,251,253,.96)!important}
+  html .ap-glow{display:none!important}
+}

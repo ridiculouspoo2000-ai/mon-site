@@ -349,6 +349,9 @@ html.perf-lite.se-js [data-se-r]{filter:none!important}
 .se-visor-frame{position:absolute;inset:0;margin:auto;overflow:hidden;border-radius:inherit;background:#0b0d12}
 @media(min-width:761px){html.ap-scenes .se-visor-frame{width:min(100vw,177.78vh);height:min(56.25vw,100vh)}}
 .se-visor-vid{display:block;width:100%;height:100%;object-fit:cover}
+/* image d'attente posée sur la vidéo jusqu'à ce que la vraie lecture ait commencé : jamais d'écran noir (iPhone) */
+.se-visor-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .25s}
+.se-visor.live .se-visor-poster{opacity:0}
 html.ap-scenes .se-visor-box.fx-zoom-el video.se-visor-vid{object-fit:cover;background:#0b0d12}
 .se-visor-tag{position:absolute;top:16px;left:16px;z-index:3;margin:0;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(6,10,18,.62);color:#fff;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
 .se-visor-tag i{width:8px;height:8px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 0 4px rgba(255,138,61,.25)}

@@ -45,29 +45,42 @@
   var visor = $('[data-se-visor]'), vid = visor && $('.se-visor-vid', visor), replay = visor && $('.se-visor-replay', visor);
   var vpin = visor && $('.fx-zoom-pin', visor);
   if (visor && vid) {
-    var vPlayed = false;
+    var vPlayed = false, shown = false, guard = 0;
     var setReplay = function (label) {
       if (!replay) return; replay.hidden = false; replay.textContent = '';
       replay.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>' + label);
     };
-    var go = function () {
+    /* la vidéo n'est montrée que quand une vraie image est affichée (sinon Safari sur iPhone peut laisser un écran noir) */
+    var onFrame = function () { if (!shown && vid.currentTime > 0.04) { shown = true; visor.classList.add('live'); clearTimeout(guard); } };
+    vid.addEventListener('timeupdate', onFrame);
+    vid.addEventListener('playing', function () { if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(onFrame); });
+    var fail = function () {   // lecture automatique refusée (mode économie d'énergie…) : un bouton, et l'image d'attente reste
+      clearTimeout(guard); try { vid.pause(); } catch (e) {}
+      visor.classList.remove('on', 'live'); shown = false; root.classList.remove('se-playing'); setReplay('Lancer la vidéo');
+    };
+    var go = function (fromTap) {
       vPlayed = true;
       visor.classList.add('on'); visor.classList.remove('fin'); if (replay) replay.hidden = true;
       root.classList.add('se-playing');
-      try { vid.currentTime = 0; } catch (e) {}
+      if (vid.ended || vid.currentTime > 0.04) { try { vid.currentTime = 0; } catch (e) {} }
       var pr = vid.play();
-      if (pr && pr.catch) pr.catch(function () { visor.classList.remove('on'); root.classList.remove('se-playing'); setReplay('Mettre le casque'); });
+      if (pr && pr.catch) pr.catch(function () { if (!fromTap) fail(); });
+      clearTimeout(guard); guard = setTimeout(function () { if (!shown && vid.paused) fail(); }, 6000);
     };
-    vid.addEventListener('ended', function () { root.classList.remove('se-playing'); visor.classList.add('fin'); setReplay('Revoir'); });
-    if (replay) replay.addEventListener('click', go);
-    if (reduce) setReplay('Mettre le casque');
+    vid.addEventListener('ended', function () {
+      root.classList.remove('se-playing');
+      if (!shown) { fail(); return; }   // « fin » sans aucune image affichée : on propose de la lancer, pas de la revoir
+      visor.classList.add('fin'); setReplay('Revoir');
+    });
+    if (replay) replay.addEventListener('click', function () { go(true); });
+    if (reduce) setReplay('Lancer la vidéo');
     else {
       var watch = function () {
         if (vPlayed) return;
         var vh = innerHeight || 800, ok;
         if (vpin && getComputedStyle(vpin).position === 'sticky') { var r = visor.getBoundingClientRect(); ok = r.top <= vh * 0.15 && r.bottom > vh; }
-        else { var b = vid.getBoundingClientRect(); ok = b.top >= -b.height * 0.3 && b.bottom <= vh + b.height * 0.3; }
-        if (ok) { removeEventListener('scroll', onVis); go(); }
+        else { var b = vid.getBoundingClientRect(); ok = b.height > 0 && b.top >= -b.height * 0.3 && b.bottom <= vh + b.height * 0.3; }
+        if (ok) { removeEventListener('scroll', onVis); go(false); }
       };
       var vt = false, onVis = function () { if (!vt) { vt = true; requestAnimationFrame(function () { vt = false; watch(); }); } };
       addEventListener('scroll', onVis, { passive: true });

@@ -10,6 +10,8 @@
   const easeOut = t => 1 - Math.pow(1 - t, 3);
   const lerp = (a, b, t) => a + (b - a) * t;
   const coarse = matchMedia('(hover: none)').matches;
+  // téléphone : version plus légère des effets dessinés (moins de fourmis, moins de pixels), pour rester fluide sur iPhone
+  const phone = coarse && Math.min(innerWidth, screen.width || innerWidth) <= 760;
   const GRAD = [[43, 91, 215], [93, 83, 211], [155, 86, 166], [217, 102, 47]];
   const gradAt = t => { t = clamp(t) * (GRAD.length - 1); const i = Math.min(GRAD.length - 2, Math.floor(t)), f = t - i; return GRAD[i].map((c, k) => Math.round(lerp(c, GRAD[i + 1][k], f))); };
 
@@ -66,7 +68,7 @@
     function zoneH() { const s = sec.getBoundingClientRect(); return Math.min(s.bottom, s.top + innerHeight) - zoneTop.getBoundingClientRect().top; }
     function sizeFly() {
       VW = reduced ? W : document.documentElement.clientWidth; VH = reduced ? H : innerHeight;
-      dpr = Math.min(devicePixelRatio || 1, VW < 600 || coarse ? 1.5 : 2);   // tablette et téléphone : un peu moins de pixels à peindre
+      dpr = Math.min(devicePixelRatio || 1, phone ? 1.25 : VW < 600 || coarse ? 1.5 : 2);   // tablette et téléphone : un peu moins de pixels à peindre
       fly.width = Math.round(VW * dpr); fly.height = Math.round(VH * dpr); sprites();
       if (!reduced) { fly.style.width = VW + 'px'; fly.style.height = VH + 'px'; }
     }
@@ -88,7 +90,7 @@
       mask = { data, ow, oh };
       const step = Math.max(W < 600 ? 1.9 : 2.2, Math.round(size / 42));
       for (let y = 0; y < oh; y += step) for (let x = 0; x < ow; x += step) if (data[(y * ow + x) * 4 + 3] > 140) pts.push([x + (Math.random() - .5) * step * .6, y + (Math.random() - .5) * step * .6]);
-      let n = Math.min(pts.length, W < 600 ? 1250 : coarse ? 1300 : 1600);
+      let n = Math.min(pts.length, phone ? 650 : W < 600 ? 1250 : coarse ? 1300 : 1600);
       // places réparties sur une grille régulière (et non tirées au hasard) : le mot est rempli uniformément
       if (pts.length > n) {
         const st2 = step * Math.sqrt(pts.length / n); pts.length = 0;
@@ -239,7 +241,7 @@
       g.globalCompositeOperation = 'source-in'; g.fillStyle = liveGrad; g.fillRect(0, 0, W, H);
       g.globalCompositeOperation = 'source-over';
     }
-    const BUCKETS = 12;
+    const BUCKETS = 12; let lwN = 0;
     function frame(now) {
       if (!ready) return;
       const R = reduced ? null : rect();   // position à l’écran (calculée, sans forcer le navigateur à recalculer la page)
@@ -257,7 +259,7 @@
       if (still) {
         if (!formed) formed = bake();
         if (reduced) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, VW, VH); ctx.globalAlpha = 1; ctx.drawImage(formed, X0, Y0, W, H); }
-        else { clearFly(); inPage(true); liveWord(t); }
+        else { clearFly(); inPage(true); if (!phone || (lwN++ & 1)) liveWord(t); }   // (téléphone : le mot vivant redessiné une image sur deux)
         cv.parentElement.classList.toggle('fx-formed', true);
         return;
       }

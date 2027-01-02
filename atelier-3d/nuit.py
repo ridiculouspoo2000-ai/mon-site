@@ -4,11 +4,6 @@ from rendu import *; from perso import *; from decor import *; from calques impo
 import salle, numpy as np, math
 from portail import pose_nour
 OEIL=(-2.55,-2.75,1.48); X1=4.7; Y1=3.7
-def bras(A,S,T,hint):
-    """coude par triangle : épaule S, main T, coude tiré vers hint"""
-    H=A['H']; a,b=(.152*H,.135*H) if A['kid'] else (.168*H,.145*H); S,T=np.array(S,float),np.array(T,float); d=T-S; L=min(np.linalg.norm(d),(a+b)*.995); u=d/np.linalg.norm(d); x=(a*a-b*b+L*L)/(2*L); h=math.sqrt(max(a*a-x*x,0)); w=np.array(hint,float); w-=u*(w@u); w/=np.linalg.norm(w); E=S+u*x+w*h; return (tuple((E-S)/a),tuple((S+u*L-E)/b))
-def epaule(A,P,s):
-    H,kid,fem=A['H'],A['kid'],A['fem']; hip=.475*H if kid else .505*H; sh=.755*H if kid else .808*H; shw=(.084 if kid else .086 if fem else .094)*H; lx,ly=P.get('lean',(0,0)); up=np.array([lx,ly,1.]); up/=np.linalg.norm(up); return np.array([0,0,hip+P.get('drop',0)])+up*(sh-hip)+np.array([s*shw,0,-.024*H])
 GC=np.array([-.05,-.245,.665]); GD=np.array([.90,-.12,.42]); GD=GD/np.linalg.norm(GD)
 def guitare(root):
     u=GD; n=np.array([.06,-.985,.16]); n-=u*(n@u); n/=np.linalg.norm(n); w=np.cross(n,u); R=np.stack([u,w,n],-1).astype(np.float32); c=GC

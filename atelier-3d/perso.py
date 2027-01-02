@@ -227,7 +227,7 @@ def hairdo(name,A,f,par):
         p,nn=roots(17000); px=.018
         def df(c,g):
             sd=np.where(p[:,0]>px,1.,-1.); top=np.clip((c[:,2]-.02)/.09,0,1); fr=np.clip(-(c[:,1]+.01)/.07,0,1)
-            d=np.stack([sd*(.95*top+.02)-sd*.95*np.clip((g-.66)/.34,0,1),.14*top+.38*fr*(1-g)+0*sd,-.35*top-1.0*(1-top)],-1); return d
+            d=np.stack([sd*(.95*top+.02)-sd*.95*np.clip((g-.66)/.34,0,1),.14*top+.38*fr*(1-g)+0*sd,-.78*top-1.0*(1-top)],-1); return d
         L=(p[:,2]+.098+np.abs(p[:,0]-px)*-.25)*1.20+.010+rs.normal(0,.009,len(p)); s=grow(p,nn,df,np.maximum(L,.03),18,.16,.55,.011,.0004); rr_=np.hypot(s[...,0],s[...,1]-.012); kk=np.minimum(1,(.0925+.0075*np.clip((.03-s[...,2])/.1,0,1)+rs.rand(len(p))[:,None]*.004)/rr_); s[...,0]*=kk; s[...,1]=.012+(s[...,1]-.012)*kk
         q=np.floor(p/.013).astype(int); key=(q*[73856093,19349663,83492791]).sum(1); _,inv=np.unique(key,return_inverse=True); cnt=np.bincount(inv)
         for k in range(4,18):
@@ -435,3 +435,8 @@ CAST=dict(
  malo=lambda **k: sheet(1.24,'#A86C46','herisse','#1b1411','#E8B62F','#3D5A80','#E2702A','tee',kid=True,lip=1.08,nose=1.08,**k),
 )
 STAND=dict(armL=((-.20,.02,-1),(-.10,-.22,-1)),armR=((.20,.02,-1),(.10,-.22,-1)),legL=((-.05,0,-1),(-.01,.03,-1)),legR=((.05,0,-1),(.01,.03,-1)),footL=(-.25,-1,0),footR=(.25,-1,0))
+def bras(A,S,T,hint):
+    """coude par triangle : épaule S, main T, coude tiré vers hint"""
+    H=A['H']; a,b=(.152*H,.135*H) if A['kid'] else (.168*H,.145*H); S,T=np.array(S,float),np.array(T,float); d=T-S; L=min(np.linalg.norm(d),(a+b)*.995); u=d/np.linalg.norm(d); x=(a*a-b*b+L*L)/(2*L); h=math.sqrt(max(a*a-x*x,0)); w=np.array(hint,float); w-=u*(w@u); w/=np.linalg.norm(w); E=S+u*x+w*h; return (tuple((E-S)/a),tuple((S+u*L-E)/b))
+def epaule(A,P,s):
+    H,kid,fem=A['H'],A['kid'],A['fem']; hip=.475*H if kid else .505*H; sh=.755*H if kid else .808*H; shw=(.084 if kid else .086 if fem else .094)*H; lx,ly=P.get('lean',(0,0)); up=np.array([lx,ly,1.]); up/=np.linalg.norm(up); return np.array([0,0,hip+P.get('drop',0)])+up*(sh-hip)+np.array([s*shw,0,-.024*H])

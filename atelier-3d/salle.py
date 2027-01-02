@@ -42,7 +42,7 @@ nuit_meubles=None
 def build(chars=True,nuit=False):
     s=reset()
     if not nuit: sky(100,38,.24,.5,tint=8); sun(99,30,9.0,(1,.92,.78),2.2); s.view_settings.exposure=.75
-    pass; rs=np.random.RandomState(8); s.cycles.max_bounces=8; s.cycles.diffuse_bounces=5
+    pass; rs=np.random.RandomState(8); s.cycles.max_bounces=5; s.cycles.diffuse_bounces=3; s.cycles.adaptive_threshold=.08
     # pièce : x de -3.4 à 4.6, mur du fond y=3.6, fenêtres à droite (x=4.6)
     X0,X1,Y1,HH=-3.4,4.7,3.7,2.85
     with plan('fond'):
@@ -129,4 +129,4 @@ if __name__=='__main__':
     if mode=='apercu': render(out+'/salle.png',960,600,int(sys.argv[3]) if len(sys.argv)>3 else 24)
     if mode=='plans':
         ordre=[('fond','fond',0),('theo','perso',.10),('zoe','perso',.10),('jade','perso',.40),('avant0','avant',1.)]
-        export('salle',out,c,ordre,perso,dict(jade=dict(etats=dict(a1=dict(smile=.05,open=.45,brow=.5,frown=.3),a2=dict(smile=.0,open=.95,brow=.6,frown=.3),clin=dict(eye=0)),geste=[-1,-.8,-.55,-.3,-.12,0,.12,.3,.55,.8,1]),zoe=dict(etats=dict(clin=dict(eye=0)),geste=[0,.3,.65,1]),theo=dict(etats=dict(clin=dict(eye=0)))),seul=sys.argv[3].split(',') if len(sys.argv)>3 else None,montre=dict(fond=['fond','dehors']))
+        export('salle',out,c,ordre,perso,spp=dict(dehors=24,fond=22,plan=24,perso=14,herbe=22,avant=14),fiches=dict(jade=dict(etats=dict(a1=dict(smile=.05,open=.45,brow=.5,frown=.3),a2=dict(smile=.0,open=.95,brow=.6,frown=.3),clin=dict(eye=0)),geste=[-1,-.8,-.55,-.3,-.12,0,.12,.3,.55,.8,1]),zoe=dict(etats=dict(clin=dict(eye=0)),geste=[0,.3,.65,1]),theo=dict(etats=dict(clin=dict(eye=0)))),seul=sys.argv[3].split(',') if len(sys.argv)>3 else None,montre=dict(fond=['fond','dehors']))

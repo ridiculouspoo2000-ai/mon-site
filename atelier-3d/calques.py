@@ -46,6 +46,13 @@ def export(cle,out,cam,ordre,perso,fiches,spp=dict(dehors=40,fond=56,plan=40,per
         if os.environ.get('REPRISE') and os.path.exists(f): return f
         vis(show,hold); render(f,W,H,sp,bd,alpha); return f
     def boite(bd): return [round(bd[0],5),round(1-bd[3],5),round(bd[1]-bd[0],5),round(bd[3]-bd[2],5)]   # x,y,l,h depuis le haut
+    zones=[]
+    for n,typ,prof in ordre:
+        for o in [o for m in montre.get(n,[n]) for o in LAY.get(m,[])]:
+            try: nom=o.name
+            except ReferenceError: continue
+            if nom.startswith('affiche:'): b_=bounds([o],cam,W,H,0); b_ and zones.append(dict(k=nom.split(':')[1].split('.')[0],b=boite(b_),p=prof))
+    meta['zones']=zones
     res=[]
     for n,typ,prof in ordre:
         if seul and n not in seul:

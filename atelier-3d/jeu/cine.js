@@ -38,6 +38,7 @@ window.Cine = (() => {
       sway.style.animationDelay = (-(k * 1.31) % 4).toFixed(2) + "s"; turn.style.animationDelay = (-(k * 2.17) % 6).toFixed(2) + "s"; bd.style.animationDelay = (-(k * .9) % 4).toFixed(2) + "s";
       const a = A[who] = { el: o, p, F, strip, hd, face: "", fr: p.g0, to: p.g0, mood: "", mo: 0, next: 0, blink: 0, hold: 0 }; frame(a, p.g0);
     });
+    (M.zones || []).forEach((z) => { const o = mk("div", "cp aff cine-aff", cam); box(o, z.b); o.dataset.aff = z.k; L.push([o, z.p || 0]); });   // affiches cliquables, à leur place exacte
     return { d, root, vue, cam, A, L, M };
   }
   function frame(a, i) { a.fr = i; a.strip.style.transform = `translate3d(${(-i / a.p.g * 100).toFixed(4)}%,0,0)`; const s = a.p.suit[i] || [0, 0]; a.hd.style.transform = `translate3d(${(s[0] / (a.p.tb[2] * S_W(a)) * 100).toFixed(3)}%,${(s[1] / (a.p.tb[3] * S_H(a)) * 100).toFixed(3)}%,0)`; }

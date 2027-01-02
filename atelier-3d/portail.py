@@ -115,8 +115,10 @@ def build(chars=True):
         for i in range(13): p=pt[2+3*i]; q=pt[min(39,4+3*i)]; M=MB(); M.add([p,q,(p+q)/2-np.array([rs.normal(0,.015),rs.normal(-.02,.03),.19])],[(0,1,2)]); M.out('fanion',cloth_mat(cs[i%5],'toile'))
         M=MB(); M.box((gx0+.02,-.215,1.02),(.26,.04,.34)); M.out('boîte aux lettres',worn('boîte','#d9a733',.45,.15,4,120,.1,.001,hex2='#b98a2a',metal=.2),.008); M=MB(); M.box((gx0+.02,-.237,1.12),(.17,.004,.014)); M.out('fente',simple('fente','#1b1712',.8))
         M=MB(); M.box((gx1,-.205,1.10),(.24,.006,.16)); M.out('plaque horaires',simple('plaque','#f3efe4',.35,coat=.5),.003); [tube('ligne plaque',[(gx1-.09,-.210,1.15-.022*k),(gx1-.09+(.17,.12,.15,.10,.13)[k],-.210,1.15-.022*k)],.0026 if k==0 else .0015,simple('encre','#1f4f86',.5)) for k in range(5)]
-        M=MB(); M.cyl((gx1+.22,-.18,.62),(gx1+.22,-.02,.62),.008); M.out('patère',bleu)
-        backpack('sac accroché',(gx1+.62,-.16,.60),.1,'#e2702a',.82,.05)
+        M=MB(); M.cyl((gx1+2.02,-.18,.62),(gx1+2.02,-.02,.62),.008); M.out('patère',bleu)
+        # panneau des affichages obligatoires (cliquable, comme avant)
+        px,py,pz=gx1+.98,-.16,1.42; M=MB(); [M.box((px+a,py+.05,.98),(.07,.07,1.96)) for a in(-.60,.60)]; M.box((px,py+.03,pz),(1.16,.05,.86)); M.box((px,py-.02,1.93),(1.34,.22,.04)); M.out('panneau',bleu,.008); affiche('obligatoires',(px,py-.004,pz),1.06,.751,[(1,0,0),(0,0,1),(0,-1,0)],os.path.dirname(os.path.abspath(__file__)))
+        backpack('sac accroché',(gx1+2.02,-.16,.60),.1,'#e2702a',.82,.05)
     P={}
     if chars:
         for n in('parent','theo','sacha','nour'): P[n]=perso(n)

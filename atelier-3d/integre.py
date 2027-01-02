@@ -33,7 +33,7 @@ for cle in SC:
             e['tetes']=tt
             e.update(json.load(open(ICI+'/jeu/vie.json')).get(cle,{}).get(p['n'],{}))
         L.append(e)
-    D[cle]=dict(w=m['w'],h=m['h'],plans=L)
+    D[cle]=dict(w=m['w'],h=m['h'],plans=L,zones=m.get('zones',[]))
 ec=json.load(open(ICI+'/jeu/ecrans.json')); ec={k:v for k,v in ec.items() if v['d'] in D}
 js4="/* Les Hautes Herbes : décors en 3D, données et affichage (fabriqué par atelier-3d/integre.py) */\nwindow.DECORS=%s;\nwindow.DECORS_ECRANS=%s;\n"%(json.dumps(D,separators=(',',':')),json.dumps(ec,ensure_ascii=False,separators=(',',':')))+open(ICI+'/jeu/cine.js').read()
 css=open(ICI+'/jeu/cine.css').read(); fc='cine-%s.css'%h8(css); open(OUT+'/'+fc,'w').write(css); f4='jeu-4-%s.js'%h8(js4); open(J+'/'+f4,'w').write(js4)

@@ -160,3 +160,8 @@ def tiles(name,x0,x1,y0,z0,run,rise,mat,tw=.21,tl=.36,seed=0):
     return raw(name,np.concatenate(V_),np.zeros((0,3),int),np.concatenate(Q_),np.concatenate(C_),mat)
 def tile_mat():
     x=NT('tuiles'); c=x.n('ShaderNodeVertexColor',layer_name='Col'); g=x.n('ShaderNodeNewGeometry'); n=x.n('ShaderNodeTexNoise',i_Scale=14.,i_Detail=6.); x.l(g.outputs['Position'],n.inputs['Vector']); r=x.n('ShaderNodeMapRange'); r.inputs[1].default_value=.56; r.inputs[2].default_value=.72; x.l(n.outputs[0],r.inputs[0]); m=x.n('ShaderNodeMix',data_type='RGBA'); m.inputs[7].default_value=srgb('#6b6a4e'); mu=x.n('ShaderNodeMath',operation='MULTIPLY'); mu.inputs[1].default_value=.6; x.l(r.outputs[0],mu.inputs[0]); x.l(mu.outputs[0],m.inputs[0]); x.l(c.outputs[0],m.inputs[6]); x.l(m.outputs[2],x.b.inputs['Base Color']); x.set(Roughness=.9); x.bump(n.outputs[0],.3,.006); return x.m
+
+def affiche(cle,c,w,h,R,dossier):
+    """Affiche du jeu, cliquable : le nom de l'objet sert à calculer la zone (voir calques.export)."""
+    x=NT('affiche '+cle); im=x.n('ShaderNodeTexImage'); im.image=bpy.data.images.load(dossier+'/jeu/affiches/'+cle+'.jpg',check_existing=True); tc=x.n('ShaderNodeTexCoord'); x.l(tc.outputs['UV'],im.inputs[0]); x.l(im.outputs[0],x.b.inputs['Base Color']); x.set(Roughness=.42)
+    R=np.array(R,float); c=np.array(c,float); v=[c+R[0]*a*w/2+R[1]*b*h/2 for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]; me=bpy.data.meshes.new('affiche'); me.from_pydata([tuple(q) for q in v],[],[(0,1,2,3)]); uv=me.uv_layers.new(name='UV'); [setattr(uv.data[i],'uv',q) for i,q in enumerate(((0,0),(1,0),(1,1),(0,1)))]; me.materials.append(x.m); o=bpy.data.objects.new('affiche:'+cle,me); bpy.context.scene.collection.objects.link(o); return o

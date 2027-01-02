@@ -35,3 +35,5 @@ body.calm .cine,body.calm .cine *,html.calm .cine *{animation:none!important;tra
 body.calm .cp-avant{opacity:1}
 html.dbg-noanim .cine *{animation:none!important}
 @media (prefers-reduced-motion:reduce){.cine,.cine *{animation:none!important;transition:none!important}}
+.cine .cine-aff{pointer-events:auto;border-radius:3px}
+body.over-aff .cine .cine-aff{outline:3px solid rgba(255,255,255,.85);outline-offset:2px}

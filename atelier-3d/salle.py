@@ -90,7 +90,8 @@ def build(chars=True,nuit=False):
         bt(-1.3,Y1-.52,'#e6b223',.1); bt(-.1,Y1-.50,'#2f6fc4',-.2)
         # dessins, lettres, guirlande
         base=[(1,0,0),(0,0,1),(0,-1,0)]; k=0
-        for i,(x,z,w,h) in enumerate(((-2.1,1.98,.34,.26),(-1.68,2.02,.26,.33),(-1.25,1.95,.35,.26),(-.82,2.0,.26,.34),(-.40,1.97,.34,.26),(.03,2.0,.33,.25),(1.10,1.62,.25,.33),(1.12,2.02,.34,.26),(1.52,1.98,.26,.34),(1.54,1.56,.34,.26))): a=rs.normal(0,.05); drawing('dessin%d'%i,(x,Y1-.006,z),w,h,[(math.cos(a),0,math.sin(a)),(-math.sin(a),0,math.cos(a)),(0,-1,0)],30+i)
+        for i,(x,z,w,h) in enumerate(((-2.1,1.98,.34,.26),(-1.68,2.02,.26,.33),(-1.25,1.95,.35,.26),(-.82,2.0,.26,.34),(-.40,1.97,.34,.26),(1.10,1.62,.25,.33),(1.12,2.02,.34,.26),(1.52,1.98,.26,.34),(1.54,1.56,.34,.26))): a=rs.normal(0,.05); drawing('dessin%d'%i,(x,Y1-.006,z),w,h,[(math.cos(a),0,math.sin(a)),(-math.sin(a),0,math.cos(a)),(0,-1,0)],30+i)
+        affiche('119',(.10,Y1-.008,1.80),.32,.444,[(1,0,0),(0,0,1),(0,-1,0)],os.path.dirname(os.path.abspath(__file__)))
         cs=['#e2702a','#f0b92c','#2b6fd6','#3b8f4a','#d65a90','#7b4fb0']; pt=[(-3.3+6.6*t,Y1-.05,2.62-.16*math.sin(math.pi*((t*3)%1))) for t in np.linspace(0,1,61)]; tube('ficelle',pt,.0025,simple('ficelle','#d9cdb4',.9))
         for i in range(20): p=np.array(pt[3*i]); q=np.array(pt[3*i+2]); M=MB(); M.add([p,q,(p+q)/2+np.array([0,rs.normal(-.01,.01),-.17])],[(0,1,2)]); M.out('fanion',cloth_mat(cs[i%6],'toile'))
         # étagère basse avec casiers, livres, bacs, globe

@@ -100,7 +100,7 @@ def build(chars=True):
         gx0,gx1=-1.95,2.55
         for x in(gx0,gx1): M=MB(); M.box((x,0,1.12),(.40,.40,2.24)); M.out('pilier',blanc,.018); M=MB(); M.box((x,0,2.275),(.50,.50,.08)); M.out('chapeau',worn('pierre','#b5aa95',.9,.25,3,90,.6,.006),.014)
         M=MB(); M.box(((gx0+gx1)/2,-.03,2.66),(gx1-gx0+.36,.05,.56)); M.out('enseigne',bleu,.012); M=MB(); [M.cyl((x,0.02,2.3),(x,0.02,2.95),.028) for x in(gx0,gx1)]; M.out('poteaux enseigne',bleu,smooth=True)
-        bl=simple('lettres','#f5f2ea',.5); text("Bienvenue à l’ACM",((gx0+gx1)/2,-.062,2.775),.205,bl,depth=.0015,font=FT); text("des Hautes Herbes",((gx0+gx1)/2,-.062,2.545),.205,bl,depth=.0015,font=FT)
+        bl=simple('lettres','#f5f2ea',.5); text("Bienvenue à l’ACM",((gx0+gx1)/2,-.0563,2.775),.205,bl,depth=.0015,font=FT); text("des Hautes Herbes",((gx0+gx1)/2,-.0563,2.545),.205,bl,depth=.0015,font=FT)
         def leaf(x,sg,yaw):
             M=MB(); c,s_=math.cos(yaw),math.sin(yaw); q=lambda u,z:(x+sg*u*c,u*s_,z); 
             for z in(.16,.62,1.30): M.cyl(q(.05,z),q(2.0,z),.022)

@@ -93,7 +93,7 @@ def tree(name,pos,H,mat_b,mat_l,seed=0,leaves=26000,spread=.55,hue=('#5d7d33','#
             for j in range(3 if lv<2 else 2):
                 a=rs.rand()*6.283; u=nrm(np.cross(d,[math.cos(a),math.sin(a),.2])); br(p,nrm(d*(1-spread*.5)+u*spread*rs.uniform(.8,1.4)+[0,0,.12]),L*rs.uniform(.66,.82),r*rs.uniform(.75,1),lv+1)
     br(np.array(pos,float),np.array([.03,0,1.]),H*trunk,H*.022,0); M.out(name+' bois',mat_b,smooth=True)
-    T=np.array([t[0] for t in tips]); w=rs.randint(0,len(T),leaves); c=T[w]+rs.normal(0,1,(leaves,3))*H*.052; a=rs.normal(size=(leaves,3)); a/=np.linalg.norm(a,axis=1)[:,None]; b=np.cross(a,rs.normal(size=(leaves,3))); b/=np.linalg.norm(b,axis=1)[:,None]; s=leaf*rs.uniform(.6,1.3,(leaves,1)); up=np.array([0,0,.3*leaf]); v=np.stack([c-a*s,c+b*s*.55+up*.3,c+a*s,c-b*s*.55+up*.3],1).reshape(-1,3)
+    T=np.array([t[0] for t in tips]); w=rs.randint(0,len(T),leaves); gr=T[w]+np.random.RandomState(seed+9).normal(0,1,(len(T)*6,3))[w*6+rs.randint(0,6,leaves)]*H*.045; c=gr+rs.normal(0,1,(leaves,3))*H*.017; a=rs.normal(size=(leaves,3)); a/=np.linalg.norm(a,axis=1)[:,None]; b=np.cross(a,rs.normal(size=(leaves,3))); b/=np.linalg.norm(b,axis=1)[:,None]; s=leaf*rs.uniform(.6,1.3,(leaves,1)); up=np.array([0,0,.3*leaf]); v=np.stack([c-a*s,c+b*s*.55+up*.3,c+a*s,c-b*s*.55+up*.3],1).reshape(-1,3)
     hc=np.array([srgb(q)[:3] for q in hue])[rs.randint(0,len(hue),leaves)]*rs.uniform(.7,1.25,(leaves,1)); return raw(name+' feuilles',v,np.zeros((0,3),int),np.arange(leaves*4).reshape(-1,4),np.repeat(hc,4,0),mat_l,False)
 # ---------- objets de la vie ----------
 def text(t,loc,size,mat,rot=(math.pi/2,0,0),depth=.004,align='CENTER',font=None):

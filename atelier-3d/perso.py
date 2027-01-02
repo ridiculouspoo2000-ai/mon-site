@@ -404,6 +404,8 @@ def person(name,A,P,loc=(0,0),yaw=0,z0=0,X={},res=.0055,voit=None):
     piv=bpy.data.objects.new(name+' pivot tête',None); bpy.context.scene.collection.objects.link(piv); piv.parent=root; nk=che+V(0,.014,.020*H); piv.location=nk.tolist()
     hr=P.get('head',(0,0,0)); piv.rotation_euler=(hr[0],hr[1],hr[2]); piv.scale=(hs,)*3
     ho=bpy.data.objects.new(name+' tête',None); bpy.context.scene.collection.objects.link(ho); ho.parent=piv; ho.location=(0,-.018+P.get('fwd',-.006),.139+A.get('neckup',0))
+    # cou du corps, juste sous la peau de la tête : jamais de trou sombre au col quand la tête bouge
+    nr=(.0375 if kid else .0405 if fem else .049)*hs*.965; c0=nk+V(0,.016,-.05); c1=nk+V(0,.006,.055*hs); obj_('cou',lambda Q: rc(Q,c0,c1,nr*1.05,nr*.97),np.minimum(c0,c1)-.09,np.maximum(c0,c1)+.09,A['m_arm'],.005)
     hd=head(name,A,X,ho)
     return dict(name=name,root=root,body=body,head=hd,hobj=ho,A=A,J=J,piv=piv)
 

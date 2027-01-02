@@ -58,6 +58,21 @@ def build(chars=True):
             if z0>.5:
                 M=MB(); M.quad((wx-ww/2+.05,by-.032,z0+wh*.62),(wx-.1,by-.032,z0+wh*.62),(wx-.1,by-.032,z0+wh-.05),(wx-ww/2+.05,by-.032,z0+wh-.05)); M.out('rideau',cloth_mat('#e0c9a0' if k%2 else '#a9c3b0','toile'))
                 for j in range(3): drawing('dessin vitre',(wx-.55+.5*j+rs.normal(0,.04),by-.048,z0+.42+rs.normal(0,.05)),.34,.26,[(1,0,0),(0,0,1),(0,-1,0)],20+k*5+j)
+        # la façade vit : jardinières fleuries, banc, blouson oublié, dessins à la craie dans la cour
+        for wx in(1.35,4.9):
+            M=MB(); M.box((wx,by-.26,.80),(1.5,.20,.19)); M.out('jardinière',wood('jardinière','#9b6f45','#6b4929','X',1.,.7),.01); g=np.stack([rs.uniform(wx-.7,wx+.7,420),rs.uniform(by-.33,by-.19,420),np.full(420,.88)],-1); grass('feuillage jardinière',g,.24,lm,int(wx*10)%97,width=.009,seg=3,dry=0,heads=0,lean=.8)
+            for k_,hc in enumerate(('#d8351f','#f2efe4','#e06a9c')): flowers('fleurs',g[k_*16:(k_+1)*16],.25,lm,hc,k_+30,size=.030)
+        M=MB(); [M.box((3.15,by-.62+.11*k,.45),(1.6,.09,.035)) for k in range(4)]; [M.box((3.15,by-.24+.03*k,.62+.14*k),(1.6,.03,.10)) for k in range(2)]; [M.box((3.15+a,by-.45,.22),(.06,.42,.44)) for a in(-.68,.68)]; M.out('banc',wood('banc ext','#b28a5c','#7f5d38','X',1.,.65),.008)
+        v,f=sdfmesh(lambda P: smin(sbox(P,(3.70,by-.50,.53),(.20,.17,.055),.05)+.012*noise(P,22,3),rc(P,(3.55,by-.60,.53),(3.43,by-.74,.34),.05,.04)+.006*noise(P,40,2),.05),(3.25,by-.95,.25),(4.0,by-.2,.66),.012); obj('blouson',v,f,cloth_mat('#d8a02e','toile'))
+        for (cx,cy,hc,sc) in((.55,2.0,'#e8c24a',.42),(-.35,1.35,'#e79ab4',.30),(1.35,1.2,'#8fc0e6',.34)):
+            m=worn('craie '+hc,hc,.95,.25,9,60,.3,.002,hex2='#c9b28a'); q=lambda a,r_: (cx+r_*sc*math.cos(a),cy+r_*sc*math.sin(a)*1.0,.0165)
+            def trait(pts,w=.016):
+                M=MB()
+                for a_,b_ in zip(pts,pts[1:]): a_=np.array(a_); b_=np.array(b_); dd=b_-a_; n_=np.array([-dd[1],dd[0],0]); n_=n_/(np.linalg.norm(n_)+1e-9)*w; M.quad(a_-n_,b_-n_,b_+n_,a_+n_)
+                M.out('dessin craie',m)
+            trait([q(a,.38) for a in np.linspace(0,6.3,22)])
+            if sc>.4: [trait([q(a,.52),q(a,.85)]) for a in np.linspace(0,6.283,10)[:-1]]
+            else: [trait([(q(a,.62)[0]+.10*sc*2*math.cos(t),q(a,.62)[1]+.10*sc*2*math.sin(t),.0165) for t in np.linspace(0,6.3,10)]) for a in np.linspace(0,6.283,7)[:-1]]
         # préau en bois à droite, panneau d'affichage
         bois=wood('bois ext','#b08a5c','#7d5b38','Z',1.,.7); M=MB()
         for x in(4.2,7.4): M.box((x,7.2,1.35),(.14,.14,2.7))
@@ -67,7 +82,7 @@ def build(chars=True):
         bike('vélo1',(2.45,5.55,0),1.35,'#c9382b',.86); bike('vélo2',(3.10,5.60,0),1.50,'#2f8f62',.80,.10); bike('vélo3',(3.85,5.5,0),1.28,'#e9a922',.84,.14)
         backpack('sac au pied',(1.75,5.35,0),.5,'#7b4fa8',.95); ball((-.15,3.75,.12),.115,'#eeeae0','#2f6fc4')
         # arbres et haie du fond
-        tree('tilleul',(-5.2,8.6,0),6.8,ecorce,lt,1,60000,hue=('#4d6b2c','#64803a','#3c5626')); tree('érable',(8.9,10.4,0),7.5,ecorce,lt,2,60000,hue=('#58752f','#6f883c','#43602a')); tree('bouleau',(-12,16,0),9.5,ecorce,lt,3,26000,leaf=.08); tree('chêne',(3.2,21,0),11,ecorce,lt,5,30000,leaf=.10); tree('frêne',(14,19,0),10.5,ecorce,lt,7,26000,leaf=.10)
+        tree('tilleul',(-5.2,8.6,0),6.8,ecorce,lt,1,52000,leaf=.075,hue=('#4d6b2c','#64803a','#3c5626')); tree('érable',(8.9,10.4,0),7.5,ecorce,lt,2,56000,leaf=.075,hue=('#58752f','#6f883c','#43602a')); tree('bouleau',(-12,16,0),9.5,ecorce,lt,3,26000,leaf=.08); tree('chêne',(3.2,21,0),11,ecorce,lt,5,30000,leaf=.10); tree('frêne',(14,19,0),10.5,ecorce,lt,7,26000,leaf=.10)
         # campagne : pré de hautes herbes, haies, collines
         M=MB(); M.quad((11.8,-.35,.02),(90,-.35,.02),(90,160,.02),(11.8,160,.02)); M.quad((-90,18,.02),(11.8,18,.02),(11.8,160,.02),(-90,160,.02)); M.out('pré',worn('pré','#8f8f4c',.95,.3,.25,30,.5,.01,hex2='#6f7c3a'))
         n=26000; gy=rs.uniform(.6,1,n)**2*34; grass('pré herbes',np.stack([12+rs.uniform(0,1,n)*(6+gy*1.5),gy+rs.uniform(-.3,2,n),0*gy],-1),.95,lm,8,width=.014,seg=3,dry=.45,heads=.2)
@@ -124,4 +139,4 @@ if __name__=='__main__':
     if mode=='apercu': render(out+'/portail.png',960,600,int(sys.argv[3]) if len(sys.argv)>3 else 24)
     if mode=='plans':
         ordre=[('fond','fond',0),('herbe5','herbe',.10),('herbe6','herbe',.10),('parent','perso',.12),('theo','perso',.15),('portail','plan',.18),('herbe0','herbe',.34),('herbe3','herbe',.30),('sacha','perso',.28),('herbe1','herbe',.42),('herbe2','herbe',.36),('herbe4','herbe',.38),('nour','perso',.46),('avant0','avant',1.),('avant1','avant',1.)]
-        export('portail',out,c,ordre,perso,dict(nour=dict(etats=dict(calme=dict(smile=.30),a1=dict(smile=.5,open=.45),a2=dict(smile=.45,open=1.0),clin=dict(eye=0)),geste=[-1,-.8,-.55,-.3,-.12,0,.12,.3,.55,.8,1]),sacha=dict(etats=dict(clin=dict(eye=0),a1=dict(smile=.9,open=.55)),geste=[0,.12,.27,.43,.6,.72,.86,1]),theo=dict(etats=dict(clin=dict(eye=0))),parent=dict(etats=dict(clin=dict(eye=0)))),seul=sys.argv[3].split(',') if len(sys.argv)>3 else None)
+        export('portail',out,c,ordre,perso,dict(nour=dict(etats=dict(calme=dict(smile=.30),a1=dict(smile=.5,open=.45),a2=dict(smile=.45,open=1.0),clin=dict(eye=0)),geste=[-1,-.8,-.55,-.3,-.12,0,.12,.3,.55,.8,1]),sacha=dict(etats=dict(clin=dict(eye=0),a1=dict(smile=.9,open=.55)),geste=[0,.12,.27,.43,.6,.72,.86,1]),theo=dict(etats=dict(clin=dict(eye=0))),parent=dict(etats=dict(clin=dict(eye=0)))),seul=sys.argv[3].split(',') if len(sys.argv)>3 else None,spp=dict(fond=34,plan=28,perso=24,herbe=20,avant=14))

@@ -1,0 +1,124 @@
+/* Les Hautes Herbes · décors en 3D (fabriqués avec Blender, voir atelier-3d).
+   Chaque scène est une suite d'images séparées en plans : fond, portail, personnages, herbes, premier plan.
+   Le module les pose dans #world, à la place du plan vu de haut, et les fait vivre : souffle, regard, paroles, gestes, vent.
+   Il ne garde en mémoire que la scène affichée et prépare seulement la suivante. Rien ne vient d'un autre site. */
+window.Cine = (() => {
+  "use strict";
+  const DIR = "decors/", D = window.DECORS || {};
+  // écran du jeu → décor ; q : qui est présent (par défaut : tout le monde) ; f : cadrage (x, y du point d'intérêt, zoom), ordinateur puis téléphone
+  const MAP = window.DECORS_ECRANS || {};
+  const calm = () => { try { return document.body.classList.contains("calm") || document.documentElement.classList.contains("calm") || matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+  const mk = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; if (p) p.appendChild(e); return e; };
+  const small = () => innerWidth <= 760;
+  const LITE = () => document.documentElement.classList.contains("lite");
+  let W = null, host = null, S = null, tok = 0, raf = 0, hideT = 0;
+  const pre = new Map();   // images de la scène suivante, prêtes à l'emploi
+
+  const has = (id) => !!(MAP[id] && D[MAP[id].d]);
+  const files = (d) => { const L = []; D[d].plans.forEach((p) => { if (LITE() && p.leger === 0) return; L.push(p.src); if (p.tetes) Object.values(p.tetes).forEach((u) => L.push(u)); }); return L; };
+  function prepare(id) {   // appelé un écran à l'avance : on télécharge et on décode, sans rien afficher
+    const d = has(id) ? MAP[id].d : null; if (!d || (S && S.d === d) || pre.has(d)) return;
+    pre.clear();
+    pre.set(d, files(d).map((f) => { const i = new Image(); i.decoding = "async"; i.src = DIR + f; return i; }));
+  }
+  function build(d, cfg) {
+    const M = D[d], root = mk("div", "cine cine-" + d), cam = mk("div", "cine-cam", root), A = {}, L = [], got = pre.get(d) || [];
+    const img = (f, c, p) => { let i = got.find((x) => x.src.endsWith("/" + f)); if (i) got.splice(got.indexOf(i), 1); else { i = new Image(); i.src = DIR + f; } i.decoding = "async"; i.alt = ""; i.draggable = false; i.className = c || ""; p.appendChild(i); return i; };
+    const box = (e, b) => { e.style.cssText += `;left:${b[0] * 100}%;top:${b[1] * 100}%;width:${b[2] * 100}%;height:${b[3] * 100}%`; };
+    M.plans.forEach((p, k) => {
+      if (LITE() && p.leger === 0) return;
+      if (p.t === "perso" && cfg.q && !cfg.q.includes(p.n)) return;
+      const o = mk("div", "cp cp-" + p.t, cam); L.push([o, p.p || 0]);
+      if (p.t !== "perso") { box(o, p.b); const i = img(p.src, "ci", o); if (p.t === "herbe" || p.t === "avant") { i.style.animationDuration = (3.6 + (k * 1.37) % 2.4).toFixed(2) + "s"; i.style.animationDelay = (-(k * 1.9) % 5).toFixed(2) + "s"; } return; }
+      // un personnage : le corps (une bande d'images, une par étape du geste) et la tête (une image par expression)
+      box(o, [0, 0, 1, 1]); o.classList.add("ractor", "cactor"); o.dataset.who = p.n;
+      const sway = mk("div", "csway", o), bd = mk("div", "cbody", sway); box(bd, p.b); const strip = img(p.src, "cstrip", bd); strip.style.width = p.g * 100 + "%";
+      const hd = mk("div", "chead", sway); box(hd, p.tb); hd.style.transformOrigin = `${(p.piv[0] - p.tb[0]) / p.tb[2] * 100}% ${(p.piv[1] - p.tb[1]) / p.tb[3] * 100}%`; const turn = mk("div", "cturn", hd); turn.style.transformOrigin = hd.style.transformOrigin;
+      const F = {}; Object.entries(p.tetes).forEach(([n, f]) => { const i = img(f, "cf", turn); i.style.visibility = n === "" ? "visible" : "hidden"; F[n] = i; });
+      sway.style.animationDelay = (-(k * 1.31) % 4).toFixed(2) + "s"; turn.style.animationDelay = (-(k * 2.17) % 6).toFixed(2) + "s"; bd.style.animationDelay = (-(k * .9) % 4).toFixed(2) + "s";
+      const a = A[p.n] = { el: o, p, F, strip, hd, face: "", fr: p.g0, to: p.g0, mood: "", mo: 0, next: 0, blink: 0, hold: 0 }; frame(a, p.g0);
+    });
+    return { d, root, cam, A, L, M };
+  }
+  function frame(a, i) { a.fr = i; a.strip.style.transform = `translate3d(${(-i / a.p.g * 100).toFixed(4)}%,0,0)`; const s = a.p.suit[i] || [0, 0]; a.hd.style.transform = `translate3d(${(s[0] / (a.p.tb[2] * S_W(a)) * 100).toFixed(3)}%,${(s[1] / (a.p.tb[3] * S_H(a)) * 100).toFixed(3)}%,0)`; }
+  const S_W = (a) => a.p.W, S_H = (a) => a.p.H;
+  function face(a, n) { if (!(n in a.F)) n = ""; if (n === a.face) return; a.F[a.face].style.visibility = "hidden"; a.F[n].style.visibility = "visible"; a.face = n; }
+
+  // cadrage : la scène couvre l'écran (ordinateur) ou le haut de l'écran, au-dessus du texte (téléphone)
+  function fit() {
+    if (!S) return; const m = small(), vw = innerWidth, vh = innerHeight, M = S.M, bw = vw, bh = m ? Math.round(Math.min(vh * .60, vw * 1.45)) : vh, f = S.f || [.5, .5, 1], z = f[2] || 1, k = Math.max(bw / M.w, bh / M.h) * z, w = M.w * k, h = M.h * k;
+    S.root.style.height = bh + "px"; S.root.classList.toggle("tel", m); S.cam.style.width = Math.round(M.w * k / z) + "px"; S.cam.style.height = Math.round(M.h * k / z) + "px";
+    const x = Math.min(0, Math.max(bw - w, bw * .5 - f[0] * w)), y = Math.min(0, Math.max(bh - h, bh * .5 - f[1] * h));
+    S.x = x; S.y = y; S.z = z; S.cam.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${z})`;
+    // les plans proches glissent un peu plus que les plans lointains : c'est ce qui donne la profondeur
+    const c0 = S.f0 || f; S.L.forEach(([e, p]) => { e.style.transform = p ? `translate3d(${((c0[0] - f[0]) * p * 46).toFixed(1)}px,0,0)` : ""; });
+  }
+  function aim(who) {
+    if (!S) return; const c = S.cfg, m = small(), F = m ? c.tel : c.ordi; let f = (who && F.sur && F.sur[who]) || F.base; if (calm() && S.f) return;
+    S.f0 = F.base; S.f = f; fit();
+  }
+  function say(who, text) {
+    if (!S) return; S.say = who || null; Object.values(S.A).forEach((a) => { a.el.classList.remove("talking"); if (a.p.n !== who) a.to = a.p.g0; });
+    const a = who && S.A[who]; if (!a) { if (who === "narr") aim(null); run(); return; }
+    a.el.classList.add("talking"); aim(who); a.n = 0; a.hold = performance.now() + 500; run();
+  }
+  function wave(who, n) { const a = S && S.A[who]; if (!a || calm() || a.p.salut == null) return; a.wv = { k: 0, n: n || 3 }; run(); }
+  const busy = () => S && Object.values(S.A).some((a) => a.fr !== a.to || a.wv || a.el.classList.contains("talking") || a.face === "clin");
+  function run() { if (!raf && S && !calm()) raf = requestAnimationFrame(tick); }
+  let lastF = 0;
+  function tick(t) {
+    raf = 0; if (!S || calm()) return; const adv = t - lastF > 62; if (adv) lastF = t;   // 16 images par seconde pour les gestes
+    for (const a of Object.values(S.A)) {
+      const talk = a.el.classList.contains("talking"), P = a.p;
+      if (talk) {   // la bouche suit la voix (--mo, posé par le moteur) ; sans voix, un mouvement de parole naturel
+        const v = a.el.style.getPropertyValue("--mo"); let mo = v !== "" ? +v : Math.max(0, .5 + .62 * Math.sin(t * .0171) * Math.sin(t * .0053 + 1)); if (S.mute) mo = 0;
+        const n = mo < .2 ? a.mood : mo < .58 ? "a1" : "a2"; if (a.face !== "clin" && t > a.next) { face(a, n in a.F ? n : a.mood); a.next = t + 70; }
+        if (P.g > 1 && P.salut == null && t > a.hold) { const mid = P.g0; if (a.to !== mid) { a.to = mid; a.hold = t + 1500 + Math.random() * 1600; } else { a.n = (a.n || 0) + 1; a.to = a.n % 2 ? 0 : P.g - 1; if (P.pre) a.to = a.n === 1 ? P.pre : a.to; a.hold = t + 1700 + Math.random() * 1700; } }
+      } else if (a.face === "a1" || a.face === "a2") face(a, a.mood);
+      if (a.wv && a.fr === a.to) { const w = a.wv, up = P.salut; if (w.k === 0) { a.to = up; w.k = 1; } else if (w.k <= w.n * 2) { a.to = w.k % 2 ? P.g - 1 : up; w.k++; } else { a.to = P.g0; a.wv = null; } }
+      if (adv && a.fr !== a.to) frame(a, a.fr + Math.sign(a.to - a.fr));
+      if (a.face === "clin" && t > a.blink) face(a, a.mood);
+    }
+    if (busy()) raf = requestAnimationFrame(tick);
+  }
+  let blinkI = 0;
+  function life() {   // clignements, chacun à son rythme ; petits gestes de ceux qui s'occupent
+    clearInterval(blinkI); blinkI = setInterval(() => {
+      if (!S || calm() || document.hidden) return; const L = Object.values(S.A), a = L[Math.floor(Math.random() * L.length)]; if (a && "clin" in a.F && a.face !== "clin") { face(a, "clin"); a.blink = performance.now() + 120; run(); }
+      if (Math.random() < .4) L.forEach((b) => { if (b.p.occupe && !b.el.classList.contains("talking")) { b.to = b.fr === 0 ? b.p.g - 1 : 0; run(); } });
+    }, 900);
+  }
+  function open(id) {
+    const cfg = MAP[id], my = ++tok; clearTimeout(hideT);
+    if (S && S.d === cfg.d && String(S.cfg.q || "") === String(cfg.q || "")) { S.cfg = cfg; S.id = id; cls(); mood(); aim(null); return; }
+    const old = S; S = build(cfg.d, cfg); pre.delete(cfg.d); S.cfg = cfg; S.id = id; const me = S; const F = small() ? cfg.tel : cfg.ordi; S.f = S.f0 = F.base; host.appendChild(S.root); cls(); mood(); fit();
+    const show = () => { if (S !== me) return; me.root.classList.add("in"); life(); if (cfg.salut) setTimeout(() => S === me && wave(cfg.salut, 3), 900); hideT = setTimeout(() => { if (S === me) W.el.classList.add("cine-on"); if (old) old.root.remove(); }, calm() ? 0 : 750); };
+    const im = [...me.root.querySelectorAll("img")]; let done = false; const go = () => { if (!done) { done = true; show(); } };
+    Promise.all(im.filter((i) => !i.classList.contains("cf") || i.style.visibility !== "hidden").map((i) => i.decode ? i.decode().catch(() => { }) : 0)).then(go); setTimeout(go, 6000);
+    if (my !== tok) return;
+  }
+  function cls() { const c = S.cfg; S.root.classList.toggle("grave", !!c.grave); S.root.classList.toggle("tard", !!c.tard); S.root.setAttribute("aria-hidden", "true"); let t = document.getElementById("cine-alt"); if (!t) { t = mk("p", "sr-only"); t.id = "cine-alt"; const st = document.getElementById("stage"); st.parentNode.insertBefore(t, st); } t.textContent = c.alt || ""; }
+  function mood() { const H = S.cfg.humeur || {}; Object.values(S.A).forEach((a) => { a.mood = H[a.p.n] && H[a.p.n] in a.F ? H[a.p.n] : ""; face(a, a.mood); }); }
+  function close(now) {
+    if (!S) return; const old = S; S = null; tok++; clearTimeout(hideT); clearInterval(blinkI); cancelAnimationFrame(raf); raf = 0; W.el.classList.remove("cine-on"); document.body.classList.remove("cine-vue"); const t = document.getElementById("cine-alt"); if (t) t.textContent = "";
+    old.root.classList.add("out"); const end = () => { old.root.querySelectorAll("img").forEach((i) => i.removeAttribute("src")); old.root.remove(); }; if (now || calm()) end(); else setTimeout(end, 620);   // on rend la mémoire tout de suite
+  }
+  /* Branchement sur le moteur : on ne change ni l'ordre des écrans, ni les textes, ni les règles. */
+  function hook(world, next) {
+    W = world; const show = W.show, stage = W.stage, talk = W.talk;
+    W.show = function (St, sc) {
+      const id = sc && sc.id; if (next && sc) { const n = next(sc); if (n) setTimeout(() => prepare(n), 1200); }
+      if (!has(id)) { if (S) { this.quick = true; close(); } return show.call(this, St, sc); }
+      this.init(); if (!this.el) return; if (!host) host = this.el;
+      this._dv = (this._dv || 0) + 1; this._gen = (this._gen || 0) + 1; clearInterval(this._amb); clearTimeout(this._t); clearTimeout(this._t2);
+      this.cur = St; this._sc = sc; this.entered = null; this.lastRoom = St.room || null; this.el.classList.add("on"); document.body.classList.add("live", "cine-vue");
+      const p = document.getElementById("wplace"); if (p && Cine.place) { const nm = Cine.place(St); p.hidden = !nm; if (nm) p.querySelector("span").textContent = nm; }
+      open(id);
+    };
+    W.stage = function (sc) { const r = stage.call(this, sc); if (S && !this.cur) close(true); return r; };
+    W.talk = function (who, text) { if (!S) return talk.call(this, who, text); this.el.querySelectorAll(".talking").forEach((a) => a.classList.remove("talking")); document.querySelectorAll(".portrait.chip.talking").forEach((a) => a.classList.remove("talking")); if (who && who !== "narr") document.querySelectorAll(`.portrait.chip[data-who="${who}"]`).forEach((a) => a.classList.add("talking")); say(who, text); };
+    ["gaze", "mime", "hires", "camTo"].forEach((k) => { const f = W[k]; W[k] = function () { if (S) return; return f.apply(this, arguments); }; });
+    addEventListener("resize", () => { if (S) { const F = small() ? S.cfg.tel : S.cfg.ordi; S.f0 = F.base; S.f = (S.say && F.sur && F.sur[S.say]) || F.base; fit(); } });
+  }
+  return { hook, has, prepare, get on() { return !!S; }, get scene() { return S; }, wave, place: null };
+})();

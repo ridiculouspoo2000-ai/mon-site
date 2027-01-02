@@ -1,0 +1,17 @@
+{
+ "portail": {
+  "sacha": {
+   "salut": 4
+  }
+ },
+ "salle": {
+  "zoe": {
+   "occupe": 1
+  }
+ },
+ "nuit": {
+  "bastien": {
+   "occupe": 1
+  }
+ }
+}

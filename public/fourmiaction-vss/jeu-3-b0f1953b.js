@@ -1410,7 +1410,7 @@
     Flash.off();   // un flash-back ne déborde jamais sur l'écran suivant
     const sc = tune(SCREENS[st.idx]);
     // la promenade s'arrête quand on change d'écran ; sauf du jour qui commence à l'arrivée de Nour : les familles continuent
-    if (typeof Life !== "undefined") Life.clear(sc.id === "intro" && SCREENS[st.idx - 1] && SCREENS[st.idx - 1].type === "chapter");
+    if (typeof Life !== "undefined") Life.clear(sc.id === "intro" && !(window.Cine && Cine.has("intro")) && SCREENS[st.idx - 1] && SCREENS[st.idx - 1].type === "chapter");
     // partie reprise après la présentation : l'horloge et le téléphone sont déjà connus
     if (!st.rev) st.rev = {};
     if (st.idx > SCREENS.findIndex((x) => x.id === "intro")) { st.rev.clock = 1; st.rev.phone = 1; }
@@ -2509,6 +2509,8 @@
       document.querySelectorAll(`.portrait.chip[data-who="${who}"]`).forEach((a) => a.classList.add("talking"));
     },
   };
+  // Décors en 3D à hauteur d'adulte (voir jeu-4) : ils remplacent le plan vu de haut pour les écrans qui en ont un.
+  if (window.Cine) { Cine.place = placeName; Cine.hook(World, (sc) => { const i = SCREENS.findIndex((x) => x.id === sc.id); if (i < 0) return null; for (let j = i + 1; j < Math.min(i + 4, SCREENS.length); j++) { const x = SCREENS[j]; if ((x.nuitee && !st.nuitee) || x.inRoam) continue; return x.id; } return null; }); }
   // 20 gestes de conversation (gest2.css, générés par tools/gest2.py) : leur durée propre, de 2,2 à 2,8 s
   const GDUR = { yawn: 2800, eat: 2600, jumpjoy: 1800, hop: 2000, kick: 1800, sway: 2600, tugsleeve: 2200, highfive: 1800, checkwatch: 2400, texting: 2800, bagstrap: 2200, handhold: 2600, stretch: 2600, push: 1400, stagger: 1600, weigh: 2600, roll: 2400, chop: 2200, spread: 2600, pinch: 2300, wag: 2200, pat: 2500, palmup: 2300, offer: 2400, sweep: 2600, clap: 2200, rub: 2600, chest: 2600, thumbk: 2400, brush: 2200, steeple: 2800, nodhand: 2200, lift: 2600, tap: 2600, earcup: 2400 };
   /* ---------- Mise en scène : ce que dit le narrateur, on le voit ----------
@@ -3052,7 +3054,7 @@
       }
       // une scène à regarder en direct sur le plan : le récit se fait discret pendant que la vie se déroule
       document.body.classList.toggle("watch", !!L.live);
-      if (L.live === "portail" && typeof families === "function") families("morning");
+      if (L.live === "portail" && typeof families === "function" && !(window.Cine && Cine.on)) families("morning");
       // un échange vif : la réplique suivante s'enchaîne d'elle-même, sans attendre un clic
       if (L.chain) { const my = i; const go2 = () => { if (i === my && n.isConnected) step(true); };
         if (Voice.ok && Voice.ready && st.settings.voice) document.addEventListener("voice-idle", () => setTimeout(go2, 150), { once: true });

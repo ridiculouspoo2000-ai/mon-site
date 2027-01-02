@@ -54,6 +54,8 @@ def export(cle,out,cam,ordre,perso,fiches,spp=dict(dehors=40,fond=56,plan=40,per
             bd=cadre.get(n) or bounds(LAY[n],cam,W,H,6); 
             if not bd: print('hors cadre',n); continue
             tire(n,montre.get(n,[n]),[],bd,sp,typ!='dehors'); res.append(dict(n=n,t=typ,p=prof,b=boite(bd),f={'':n})); continue
+        double=n.rstrip('2') if n.endswith('2') else None
+        if double and double in MONT: enleve(MONT.pop(double)); LAY[double+':corps']=[]; LAY[double+':tete']=[]
         F=fiches[n]; g=F.get('geste',[]); ext=(sorted({min(g),0,max(g)}) if g else (0,)); corps,tete=n+':corps',n+':tete'; e=dict(n=n,t=typ,p=prof,f={})
         bds=[]   # cadre commun à toutes les images du geste
         for t in ext: perso(n,None,t); bds.append(bounds(LAY[corps],cam,W,H,8))
@@ -66,4 +68,5 @@ def export(cle,out,cam,ordre,perso,fiches,spp=dict(dehors=40,fond=56,plan=40,per
         e['g']=len(g or [0]); e['g0']=(g or [0]).index(0); perso(n); tire(n+'_tete',[tete],[corps],hb,sp+16); e['f']['']=n+'_tete'
         for k,X in F.get('etats',{}).items(): perso(n,X); tire('%s_tete_%s'%(n,k),[tete],[corps],hb,sp+16); e['f'][k]='%s_tete_%s'%(n,k)
         perso(n); res.append(e)
+        if double: enleve(MONT.pop(n)); LAY[n+':corps']=[]; LAY[n+':tete']=[]; perso(double)
     meta['plans']=res; json.dump(meta,open(mj,'w'),ensure_ascii=False,indent=1); print('PLANS',cle,len(res),flush=True)

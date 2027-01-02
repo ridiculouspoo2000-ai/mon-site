@@ -1,0 +1,209 @@
+{
+ "intro": {
+  "d": "portail",
+  "salut": "sacha",
+  "humeur": {
+   "nour": ""
+  },
+  "alt": "Le portail des Hautes Herbes, un matin de soleil bas. Nour vous accueille devant la grille bleue, Sacha vous fait signe. Derrière, un père accompagne Noé dans la cour.",
+  "ordi": {
+   "base": [
+    0.5,
+    0.5,
+    1.03
+   ],
+   "sur": {
+    "nour": [
+     0.57,
+     0.53,
+     1.12
+    ]
+   }
+  },
+  "tel": {
+   "base": [
+    0.44,
+    0.5,
+    1
+   ],
+   "sur": {
+    "nour": [
+     0.645,
+     0.5,
+     1.02
+    ]
+   }
+  }
+ },
+ "theo": {
+  "d": "salle",
+  "grave": 1,
+  "alt": "La salle des 6-11 ans pendant le temps calme. Jade tient une feuille contre elle. Derrière, Noé est assis à table, les yeux baissés ; Zoé dessine à côté de lui.",
+  "ordi": {
+   "base": [
+    0.47,
+    0.52,
+    1.1
+   ]
+  },
+  "tel": {
+   "base": [
+    0.31,
+    0.5,
+    1.0
+   ],
+   "sur": {
+    "jade": [
+     0.37,
+     0.46,
+     1.06
+    ]
+   }
+  }
+ },
+ "theo2": {
+  "d": "salle",
+  "grave": 1,
+  "alt": "La salle des 6-11 ans pendant le temps calme. Jade attend votre réponse, la feuille contre elle.",
+  "ordi": {
+   "base": [
+    0.47,
+    0.52,
+    1.1
+   ]
+  },
+  "tel": {
+   "base": [
+    0.33,
+    0.48,
+    1.04
+   ],
+   "sur": {
+    "jade": [
+     0.37,
+     0.46,
+     1.06
+    ]
+   }
+  }
+ },
+ "nuit1": {
+  "d": "nuit",
+  "q": [
+   "malo",
+   "sacha",
+   "bastien",
+   "nour"
+  ],
+  "alt": "La nuit tombe sur les hautes herbes, derrière les fenêtres. La salle est devenue un dortoir, éclairé par une guirlande. Nour vous parle, Bastien joue de la guitare, Malo et Sacha sont assis dans leur lit, une lampe de poche à la main.",
+  "ordi": {
+   "base": [
+    0.5,
+    0.5,
+    1.03
+   ],
+   "sur": {
+    "nour": [
+     0.44,
+     0.5,
+     1.14
+    ]
+   }
+  },
+  "tel": {
+   "base": [
+    0.58,
+    0.5,
+    1
+   ],
+   "sur": {
+    "nour": [
+     0.44,
+     0.47,
+     1.06
+    ]
+   }
+  }
+ },
+ "nuit2": {
+  "d": "nuit",
+  "q": [
+   "malo",
+   "sacha",
+   "bastien",
+   "nour"
+  ],
+  "alt": "Le dortoir de la nuitée, le soir.",
+  "ordi": {
+   "base": [
+    0.655,
+    0.52,
+    1.36
+   ]
+  },
+  "tel": {
+   "base": [
+    0.58,
+    0.5,
+    1
+   ]
+  }
+ },
+ "nuit3": {
+  "d": "nuit",
+  "tard": 1,
+  "q": [
+   "sacha",
+   "bastien2"
+  ],
+  "humeur": {
+   "sacha": "triste"
+  },
+  "alt": "Le dortoir, tard dans la nuit. Sacha est assis dans son lit, triste. Bastien, debout près de lui, se penche vers vous.",
+  "ordi": {
+   "base": [
+    0.655,
+    0.52,
+    1.36
+   ]
+  },
+  "tel": {
+   "base": [
+    0.58,
+    0.5,
+    1
+   ],
+   "sur": {
+    "bastien": [
+     0.6,
+     0.47,
+     1.08
+    ]
+   }
+  }
+ },
+ "kn": {
+  "d": "nuit",
+  "q": [
+   "malo",
+   "sacha",
+   "bastien",
+   "nour"
+  ],
+  "alt": "Le dortoir de la nuitée, le soir.",
+  "ordi": {
+   "base": [
+    0.655,
+    0.52,
+    1.36
+   ]
+  },
+  "tel": {
+   "base": [
+    0.58,
+    0.5,
+    1
+   ]
+  }
+ }
+}

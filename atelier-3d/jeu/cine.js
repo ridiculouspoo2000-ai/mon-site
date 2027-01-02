@@ -22,7 +22,7 @@ window.Cine = (() => {
     pre.set(d, files(d).map((f) => { const i = new Image(); i.decoding = "async"; i.src = DIR + f; return i; }));
   }
   function build(d, cfg) {
-    const M = D[d], root = mk("div", "cine cine-" + d), cam = mk("div", "cine-cam", root), A = {}, L = [], got = pre.get(d) || [];
+    const M = D[d], root = mk("div", "cine cine-" + d), vue = mk("div", "cine-vue", root), cam = mk("div", "cine-cam", vue), A = {}, L = [], got = pre.get(d) || [];
     const img = (f, c, p) => { let i = got.find((x) => x.src.endsWith("/" + f)); if (i) got.splice(got.indexOf(i), 1); else { i = new Image(); i.src = DIR + f; } i.decoding = "async"; i.alt = ""; i.draggable = false; i.className = c || ""; p.appendChild(i); return i; };
     const box = (e, b) => { e.style.cssText += `;left:${b[0] * 100}%;top:${b[1] * 100}%;width:${b[2] * 100}%;height:${b[3] * 100}%`; };
     M.plans.forEach((p, k) => {
@@ -38,7 +38,7 @@ window.Cine = (() => {
       sway.style.animationDelay = (-(k * 1.31) % 4).toFixed(2) + "s"; turn.style.animationDelay = (-(k * 2.17) % 6).toFixed(2) + "s"; bd.style.animationDelay = (-(k * .9) % 4).toFixed(2) + "s";
       const a = A[who] = { el: o, p, F, strip, hd, face: "", fr: p.g0, to: p.g0, mood: "", mo: 0, next: 0, blink: 0, hold: 0 }; frame(a, p.g0);
     });
-    return { d, root, cam, A, L, M };
+    return { d, root, vue, cam, A, L, M };
   }
   function frame(a, i) { a.fr = i; a.strip.style.transform = `translate3d(${(-i / a.p.g * 100).toFixed(4)}%,0,0)`; const s = a.p.suit[i] || [0, 0]; a.hd.style.transform = `translate3d(${(s[0] / (a.p.tb[2] * S_W(a)) * 100).toFixed(3)}%,${(s[1] / (a.p.tb[3] * S_H(a)) * 100).toFixed(3)}%,0)`; }
   const S_W = (a) => a.p.W, S_H = (a) => a.p.H;
@@ -47,7 +47,7 @@ window.Cine = (() => {
   // cadrage : la scène couvre l'écran (ordinateur) ou le haut de l'écran, au-dessus du texte (téléphone)
   function fit() {
     if (!S) return; const m = small(), vw = innerWidth, vh = innerHeight, M = S.M, bw = vw, bh = m ? Math.round(Math.min(vh * .60, vw * 1.45)) : vh, f = S.f || [.5, .5, 1], z = f[2] || 1, k = Math.max(bw / M.w, bh / M.h) * z, w = M.w * k, h = M.h * k;
-    S.root.style.height = bh + "px"; S.root.classList.toggle("tel", m); S.cam.style.width = Math.round(M.w * k / z) + "px"; S.cam.style.height = Math.round(M.h * k / z) + "px";
+    S.vue.style.height = bh + "px"; S.root.classList.toggle("tel", m); S.cam.style.width = Math.round(M.w * k / z) + "px"; S.cam.style.height = Math.round(M.h * k / z) + "px";
     const x = Math.min(0, Math.max(bw - w, bw * .5 - f[0] * w)), y = Math.min(0, Math.max(bh - h, bh * .5 - f[1] * h));
     S.x = x; S.y = y; S.z = z; S.cam.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${z})`;
     // les plans proches glissent un peu plus que les plans lointains : c'est ce qui donne la profondeur

@@ -3,6 +3,7 @@
 #world .cine.in{opacity:1}
 #world .cine.out{opacity:0;transition-duration:.55s}
 #world.cine-on .wext,#world.cine-on .wint,#world.cine-on>.wvig,#world.cine-on>.wgrade,#world.cine-on>.wsky,#world.cine-on>.wdof,body.cine-vue #world .wgrass{display:none!important}
+.cine-vue{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
 .cine-cam{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 2.6s cubic-bezier(.45,.05,.25,1);will-change:transform}
 .cp{position:absolute;transition:transform 2.6s cubic-bezier(.45,.05,.25,1);pointer-events:none}
 .cine .ci{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
@@ -27,8 +28,8 @@
 .cine.grave .cturn{animation-duration:15s}.cine.grave .cp-herbe .ci,.cine.grave .cp-avant .ci{animation-duration:9s!important}
 .cine.tard::after{content:'';position:absolute;inset:0;background:rgba(7,10,26,.46);pointer-events:none}
 /* téléphone : la scène occupe le haut de l'écran et se fond dans la couleur du sol, sous la carte de texte */
-.cine.tel{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
-body.cine-vue #world{background:#8d8a82}body.cine-vue #world:has(.cine-salle){background:#6e4c31}body.cine-vue #world:has(.cine-nuit){background:#1d1a1c}
+.cine.tel .cine-vue{-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}
+#world .cine-portail{background:linear-gradient(#8d8570,#6f6a5c)}#world .cine-salle{background:linear-gradient(#7d5836,#4e3520)}#world .cine-nuit{background:linear-gradient(#4a3022,#17151c)}
 /* animations réduites : tout est immobile, rien ne glisse */
 body.calm .cine,body.calm .cine *,html.calm .cine *{animation:none!important;transition:none!important}
 body.calm .cp-avant{opacity:1}

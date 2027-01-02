@@ -31,7 +31,7 @@ def lit(x,yh,hexc,hex2,seed,genoux=None,couv=True):
     if couv: couette(x,y0+.02,yh-.62,.33,hexc,hex2,seed,genoux)
 CY=2.12
 def meubles(Y1_,X1_,pc,rs):
-    for i,(x,yh,h) in enumerate(((.62,Y1-.06,'#c9683f'),(2.0,2.30,'#3f7f8c'),(3.22,2.30,'#7a5aa0'),(3.92,Y1+.02,'#4f8a5c'))): lit(x,yh,h,'#e9d9b8',60+i,genoux=(1.55,.76) if i in(1,2) else None) if i<3 else None
+    for i,(x,yh,h) in enumerate(((.62,Y1-.06,'#c9683f'),(2.0,2.30,'#3f7f8c'),(3.22,2.30,'#7a5aa0'),(3.92,Y1+.02,'#4f8a5c'))): lit(x,yh,h,'#e9d9b8',60+i,genoux=(1.66,.80) if i in(1,2) else None) if i<3 else None
     lit(-.95,-.55+2.2,'#d2a13a','#fff',80)
     # caisse de chevet, lanterne, livre, verre
     M=MB(); bo=wood('caisse','#c99a62','#966a3a','X',1.,.6); [M.box((2.61,CY,z),(.20,.28,.02)) for z in(.02,.42)]; [M.box((2.61+d,CY,.22),(.018,.28,.42)) for d in(-.095,.095)]; M.out('chevet',bo,.004)
@@ -54,9 +54,9 @@ def perso(n,X=None,t=0):
     if n=='bastien':   # assis sur son tabouret, il joue doucement ; t : la main droite gratte les cordes
         p=dict(legL=((-.20,-1,.02),(-.06,.10,-1)),legR=((.24,-1,.10),(.05,.06,-1)),footL=(-.25,-1,0),footR=(.3,-1,0),drop=.465-.505*1.80+.055,lean=(.0,-.10)); AA=dict(H=1.80,kid=False,fem=False); u=GD; n_=np.array([.06,-.985,.16]); w=np.cross(n_,u)
         hL=GC-u*.055+n_*.095+w*(-.045*t+.02); hR=GC+u*.40-n_*.020-w*.030; p['armL']=bras(AA,epaule(AA,p,-1),hL-np.array([.035,-.02,-.03]),(-1,.1,-.35)); p['armR']=bras(AA,epaule(AA,p,1),hR-np.array([.02,-.03,.05]),(.55,.2,-1))
-        p['handL']=dict(n=(.15,1,-.1),d=(.80,-.25,-.50),curl=(.55,.6,.65,.7),spread=.05,tcurl=.2); p['handR']=dict(n=(-.35,-.25,.5),d=(.10,-.55,.75),curl=(1.0,1.05,1.1,1.15),spread=.04,tcurl=.5); p['head']=(.20,-.08,.10); k=dict(loc=TAB,yaw=-.80,X=dict(dict(smile=.45,look=(-.05,.22),eye=.86),**(X or {}))); a={}
+        p['handL']=dict(n=(.15,1,-.1),d=(.80,-.25,-.50),curl=(.55,.6,.65,.7),spread=.05,tcurl=.2); p['handR']=dict(n=(-.35,-.25,.5),d=(.10,-.55,.75),curl=(1.0,1.05,1.1,1.15),spread=.04,tcurl=.5); p['head']=(.20,-.08,.10); k=dict(loc=TAB,yaw=-.80,X=dict(dict(smile=.75,look=(-.05,.18),eye=.95),**(X or {}))); a={}
     if n=='bastien2':   # 23 h 40 : debout, sans guitare, il chuchote, une main ouverte, soucieux
-        p=dict(STAND,armL=((-.18,-.10,-1),M((.15,-.45,-.95),(.15,-.45,-.95),(.30,-.90,.20))),armR=((.20,-.08,-1),(-.10,-.95,.35)),handL=dict(n=(.6,.3,.5),d=M((.10,-.45,-.90),(.10,-.45,-.90),(.35,-.80,.35)),curl=(.30,.34,.38,.42)),handR=dict(n=(-.5,-.3,.8),d=(-.05,-.85,.45),curl=(.22,.26,.30,.36)),lean=(.0,-.09),head=(.05,.05,0),fwd=-.012); k=dict(loc=(1.02,.62),yaw=-.55,X=dict(dict(smile=-.1,brow=.6,frown=.5),**(X or {})),voit=OEIL); a={}
+        p=dict(STAND,armL=((-.18,-.10,-1),M((.15,-.45,-.95),(.15,-.45,-.95),(.30,-.90,.20))),armR=((.20,-.08,-1),(-.10,-.95,.35)),handL=dict(n=(.6,.3,.5),d=M((.10,-.45,-.90),(.10,-.45,-.90),(.35,-.80,.35)),curl=(.30,.34,.38,.42)),handR=dict(n=(-.5,-.3,.8),d=(-.05,-.85,.45),curl=(.22,.26,.30,.36)),lean=(.0,-.09),head=(.05,.05,0),fwd=-.012); k=dict(loc=(.52,1.00),yaw=-.50,X=dict(dict(smile=-.1,brow=.6,frown=.5),**(X or {})),voit=OEIL); a={}
     if n in('sacha','malo'):   # assis dans leur lit, jambes sous la couette, lampe de poche à la main
         H=1.46 if n=='sacha' else 1.24; g=-1 if n=='sacha' else 1; hz=(.475*H); p=dict(legL=((-.10,-1,.03),(-.02,-1,-.10)),legR=((.10,-1,.03),(.02,-1,-.10)),footL=(0,-.3,1),footR=(0,-.3,1),drop=.425-hz,lean=(.0,.10 if n=='sacha' else .04))
         AA=dict(H=H,kid=True,fem=False); tm=M((.06*g,-.30,.66),(.06*g,-.30,.66),(.10*g,-.31,.72)); p['armL']=bras(AA,epaule(AA,p,-1),(tm if n=='malo' else (-.10,-.30,.60)),(-.8,.1,-.7)); p['armR']=bras(AA,epaule(AA,p,1),((.11,-.28,.60) if n=='malo' else tm),(.8,.1,-.7)); cu=dict(curl=(1.05,1.1,1.15,1.2),tcurl=.6,spread=.03)
@@ -66,6 +66,8 @@ def perso(n,X=None,t=0):
         if n in('sacha','malo'): A_['cut']='pull'; A_['m_top']=cloth_mat(a['top'],'maille'); A_['m_rib']=cloth_mat(a['top'],'maille',.3)
         q=person(n,A_,p,**k)
         if n=='bastien': guitare(q['root'])
+        if n in('sacha','malo'):   # sous la couette : rien à modeler plus bas que la taille
+            enleve([o for o in bpy.data.objects if any(o.name.startswith(n+' '+k) for k in('pantalon','chaussure','semelle','lacet','poche'))]); q['body']=[]; q['head']=[o for o in q['head'] if o]
         if n in('sacha','malo'):
             w=q['J']['WR' if n=='sacha' else 'WL']; d=np.array([.05*(1 if n=='malo' else -1),-.55,.62]); d/=np.linalg.norm(d); c=np.array(w)+np.array([-.02 if n=='sacha' else .02,-.055,.02]); M_=MB(); M_.cyl(c-d*.07,c+d*.055,.014,18); M_.cyl(c+d*.055,c+d*.085,.015,18,.024); M_.out('lampe de poche',simple('lampe','#d8432f' if n=='malo' else '#2f8f8a',.35,coat=.4),smooth=True,par=q['root']); M_=MB(); M_.cyl(c+d*.085,c+d*.087,.022,18); M_.out('faisceau',simple('faisceau','#fff0cf',.3,emis=40),par=q['root'])
         return q
@@ -79,7 +81,7 @@ def build(chars=True):
     from mathutils import Vector
     def point(p,w,col,r=.05):
         l=bpy.data.lights.new('pt','POINT'); l.energy=w; l.color=col; l.shadow_soft_size=r; o=bpy.data.objects.new('pt',l); bpy.context.scene.collection.objects.link(o); o.location=p
-    point((2.61,CY-.06,.72),7,(1,.60,.28),.06); [point((x,Y1-.22,2.16),2.6,(1,.66,.34),.10) for x in(-2.4,-.8,.8,2.4,4.0)]
+    area((-1.2,-3.2,.55),(.6,1.2,.35),1.4,13,(1,.74,.50)); point((2.61,CY-.06,.72),7,(1,.60,.28),.06); [point((x,Y1-.22,2.16),2.6,(1,.66,.34),.10) for x in(-2.4,-.8,.8,2.4,4.0)]
     area((-3.2,-2.9,2.0),(.4,.6,1.1),1.0,46,(1,.72,.46))                       # porte entrouverte, derrière vous à gauche
     for w in((-2.75),(-.60),(1.55)): area((X1+.35,w,1.6),(1.2,w+.5,.5),1.6,11,(.34,.52,1.))   # lueur bleue du soir par les fenêtres
     for p_,q_ in(((1.94,1.20,.95),(1.5,3.7,2.35)),((3.30,1.20,.90),(3.9,3.7,2.2))):
@@ -92,6 +94,7 @@ def build(chars=True):
         for n in('malo','sacha','bastien','nour'): P[n]=perso(n)
         if 'plans' in sys.argv: LAY_B2=True
     for o in list(bpy.data.objects):
+        if o.name.startswith('tilleul'): bpy.data.objects.remove(o,do_unlink=True); continue
         if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith('haie'): o.scale=(o.scale[0],o.scale[1]*1.6,o.scale[2]*.42)
     c=cam(OEIL,(1.95,1.95,1.08),29,3.2,4.4); return s,c,P
 if __name__=='__main__':
@@ -101,4 +104,4 @@ if __name__=='__main__':
         from calques import bounds
         fen=(.62,1.,.40,.80)
         ordre=[('dehors','dehors',0)]+[('herbe%d'%i,'herbe',.04) for i in(2,1,0)]+[('fond','fond',.0),('malo','perso',.06),('sacha','perso',.08),('bastien2','perso',.20),('bastien','perso',.24),('nour','perso',.28)]
-        e0=dict(clin=dict(eye=0)); export('nuit',out,c,ordre,perso,spp=dict(dehors=24,fond=20,plan=24,perso=14,herbe=22,avant=14),fiches=dict(nour=dict(etats=dict(a1=dict(smile=.3,open=.45),a2=dict(smile=.3,open=1.0),clin=dict(eye=0)),geste=[-1,-.8,-.55,-.3,-.12,0,.12,.3,.55,.8,1]),bastien=dict(etats=dict(clin=dict(eye=0),inquiet=dict(smile=-.1,brow=.6,frown=.5,look=(-.3,0),eye=1),a1=dict(smile=.0,open=.4,brow=.5,frown=.4,look=(-.3,0),eye=1),a2=dict(smile=.0,open=.9,brow=.5,frown=.4,look=(-.3,0),eye=1)),geste=[0,.25,.5,.75,1]),sacha=dict(etats=dict(e0,triste=dict(smile=-.35,brow=.8,frown=.5,eye=.85))),malo=dict(etats=e0),bastien2=dict(etats=dict(clin=dict(eye=0),a1=dict(smile=-.05,open=.4,brow=.6,frown=.4),a2=dict(smile=-.05,open=.85,brow=.6,frown=.4)),geste=[0,.25,.5,.75,1])),seul=sys.argv[3].split(',') if len(sys.argv)>3 else None,montre=dict(alpha=['fond']),cadre=dict(dehors=fen))
+        e0=dict(clin=dict(eye=0)); export('nuit',out,c,ordre,perso,spp=dict(dehors=24,fond=20,plan=24,perso=14,herbe=22,avant=14),fiches=dict(nour=dict(etats=dict(a1=dict(smile=.3,open=.45),a2=dict(smile=.3,open=1.0),clin=dict(eye=0)),geste=[-1,-.8,-.55,-.3,-.12,0,.12,.3,.55,.8,1]),bastien=dict(etats=dict(clin=dict(eye=0),inquiet=dict(smile=-.1,brow=.6,frown=.5,look=(-.3,0),eye=1),a1=dict(smile=.0,open=.4,brow=.5,frown=.4,look=(-.3,0),eye=1),a2=dict(smile=.0,open=.9,brow=.5,frown=.4,look=(-.3,0),eye=1)),geste=[0,.25,.5,.75,1]),sacha=dict(cache=['fond'],etats=dict(e0,triste=dict(smile=-.35,brow=.8,frown=.5,eye=.85))),malo=dict(cache=['fond'],etats=e0),bastien2=dict(etats=dict(clin=dict(eye=0),a1=dict(smile=-.05,open=.4,brow=.6,frown=.4),a2=dict(smile=-.05,open=.85,brow=.6,frown=.4)),geste=[0,.25,.5,.75,1])),seul=sys.argv[3].split(',') if len(sys.argv)>3 else None,montre=dict(alpha=['fond']),cadre=dict(dehors=fen))

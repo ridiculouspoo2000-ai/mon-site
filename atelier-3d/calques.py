@@ -66,9 +66,9 @@ def export(cle,out,cam,ordre,perso,fiches,spp=dict(dehors=40,fond=56,plan=40,per
         hb=(min(b[0] for b in th),max(b[1] for b in th),min(b[2] for b in th),max(b[3] for b in th)); e['tb']=boite(hb)
         q=perso(n); from bpy_extras.object_utils import world_to_camera_view as w2c; bpy.context.view_layer.update(); pv=w2c(bpy.context.scene,cam,q['piv'].matrix_world.translation); e['piv']=[round(pv.x,5),round(1-pv.y,5)]
         for i,t in enumerate(g or [0]):
-            q=perso(n,None,t); bpy.context.view_layer.update(); pv=w2c(bpy.context.scene,cam,q['piv'].matrix_world.translation); e.setdefault('suit',[]).append([round((pv.x-e['piv'][0])*W,2),round((1-pv.y-e['piv'][1])*H,2)]); tire('%s_g%d'%(n,i),[corps],[],bd,sp)
-        e['g']=len(g or [0]); e['g0']=(g or [0]).index(0); perso(n); tire(n+'_tete',[tete],[corps],hb,sp+16); e['f']['']=n+'_tete'
-        for k,X in F.get('etats',{}).items(): perso(n,X); tire('%s_tete_%s'%(n,k),[tete],[corps],hb,sp+16); e['f'][k]='%s_tete_%s'%(n,k)
+            q=perso(n,None,t); bpy.context.view_layer.update(); pv=w2c(bpy.context.scene,cam,q['piv'].matrix_world.translation); e.setdefault('suit',[]).append([round((pv.x-e['piv'][0])*W,2),round((1-pv.y-e['piv'][1])*H,2)]); tire('%s_g%d'%(n,i),[corps],F.get('cache',[]),bd,sp)
+        e['g']=len(g or [0]); e['g0']=(g or [0]).index(0); perso(n); tire(n+'_tete',[tete],[corps]+F.get('cache',[]),hb,sp+16); e['f']['']=n+'_tete'
+        for k,X in F.get('etats',{}).items(): perso(n,X); tire('%s_tete_%s'%(n,k),[tete],[corps]+F.get('cache',[]),hb,sp+16); e['f'][k]='%s_tete_%s'%(n,k)
         perso(n); res.append(e)
         if double: enleve(MONT.pop(n)); LAY[n+':corps']=[]; LAY[n+':tete']=[]; perso(double)
     meta['plans']=res; json.dump(meta,open(mj,'w'),ensure_ascii=False,indent=1); print('PLANS',cle,len(res),flush=True)

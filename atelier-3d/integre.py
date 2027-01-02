@@ -7,9 +7,10 @@ base=lambda f: subprocess.run(['git','-C',ICI,'show','origin/main:public/fourmia
 h8=lambda b: hashlib.sha256(b if isinstance(b,bytes) else b.encode()).hexdigest()[:8]
 os.makedirs(OUT,exist_ok=True); [os.remove(f) for f in glob.glob(OUT+'/*')]; [os.remove(f) for f in glob.glob(J+'/jeu-3-*.js')+glob.glob(J+'/jeu-4-*.js')]
 Q=dict(fond=74,dehors=66,plan=72,herbe=52,avant=40,corps=74,tete=82)
-def webp(im,nom,q,ech=1.):
+def webp(im,nom,q,ech=1.,aq=False):
     if ech!=1: im=im.resize((max(1,round(im.width*ech)),max(1,round(im.height*ech))),Image.LANCZOS)
-    p=OUT+'/tmp.webp'; im.save(p,'WEBP',quality=q,method=6,alpha_quality=70); b=open(p,'rb').read(); f='%s-%s.webp'%(nom,h8(b)); os.replace(p,OUT+'/'+f); return f
+    if im.mode=='RGBA': im.putalpha(im.getchannel('A').point(lambda v:0 if v<7 else v))   # bords nets, sans trace de compression
+    p=OUT+'/tmp.webp'; im.save(p,'WEBP',quality=q,method=6,alpha_quality=100 if aq else 70); b=open(p,'rb').read(); f='%s-%s.webp'%(nom,h8(b)); os.replace(p,OUT+'/'+f); return f
 D={}
 for cle in SC:
     m=json.load(open('%s/%s/plans.json'%(PL,cle))); B='%s/%s/brut/'%(PL,cle); L=[]
@@ -28,8 +29,8 @@ for cle in SC:
                 q=f.getchannel('A').point(lambda v:255 if v>6 else 0).getbbox(); bb=[min(bb[0],q[0]),min(bb[1],q[1]),max(bb[2],q[2]),max(bb[3],q[3])]
             b=p['b']; e['b']=[round(b[0]+b[2]*bb[0]/w,5),round(b[1]+b[3]*bb[1]/h,5),round(b[2]*(bb[2]-bb[0])/w,5),round(b[3]*(bb[3]-bb[1])/h,5)]; cw,ch=bb[2]-bb[0],bb[3]-bb[1]; S=Image.new('RGBA',(cw*len(fr),ch))
             for i,f in enumerate(fr): S.paste(f.crop(bb),(i*cw,0))
-            e.update(src=webp(S,cle+'-'+p['n'],Q['corps']),g=p['g'],g0=p['g0'],suit=p['suit'],piv=p['piv'],tb=p['tb'],W=m['w'],H=m['h']); tt={}
-            for k,f in p['f'].items(): tt[k]=webp(Image.open(B+f+'.png').convert('RGBA'),cle+'-'+f.replace('_','-'),Q['tete'])
+            e.update(src=webp(S,cle+'-'+p['n'],Q['corps'],aq=True),g=p['g'],g0=p['g0'],suit=p['suit'],piv=p['piv'],tb=p['tb'],W=m['w'],H=m['h']); tt={}
+            for k,f in p['f'].items(): tt[k]=webp(Image.open(B+f+'.png').convert('RGBA'),cle+'-'+f.replace('_','-'),Q['tete'],aq=True)
             e['tetes']=tt
             e.update(json.load(open(ICI+'/jeu/vie.json')).get(cle,{}).get(p['n'],{}))
         L.append(e)

@@ -28,17 +28,17 @@ window.Cine = (() => {
     M.plans.forEach((p, k) => {
       if (LITE() && p.leger === 0) return;
       if (p.t === "perso" && cfg.q && !cfg.q.includes(p.n)) return;
-      const o = mk("div", "cp cp-" + p.t, cam); L.push([o, p.p || 0]);
-      if (p.t !== "perso") { box(o, p.b); const i = img(p.src, "ci", o); if (p.t === "herbe" || p.t === "avant") { i.style.animationDuration = (3.6 + (k * 1.37) % 2.4).toFixed(2) + "s"; i.style.animationDelay = (-(k * 1.9) % 5).toFixed(2) + "s"; } return; }
+      const o = mk("div", "cine-p cine-p-" + p.t, cam); L.push([o, p.p || 0]);
+      if (p.t !== "perso") { box(o, p.b); const i = img(p.src, "cine-i", o); if (p.t === "herbe" || p.t === "avant") { i.style.animationDuration = (3.6 + (k * 1.37) % 2.4).toFixed(2) + "s"; i.style.animationDelay = (-(k * 1.9) % 5).toFixed(2) + "s"; } return; }
       // un personnage : le corps (une bande d'images, une par étape du geste) et la tête (une image par expression)
-      box(o, [0, 0, 1, 1]); o.classList.add("ractor", "cactor"); const who = p.n.replace(/\d+$/, ""); o.dataset.who = who;
-      const sway = mk("div", "csway", o), bd = mk("div", "cbody", sway); box(bd, p.b); const strip = img(p.src, "cstrip", bd); strip.style.width = p.g * 100 + "%";
-      const hd = mk("div", "chead", sway); box(hd, p.tb); hd.style.transformOrigin = `${(p.piv[0] - p.tb[0]) / p.tb[2] * 100}% ${(p.piv[1] - p.tb[1]) / p.tb[3] * 100}%`; const turn = mk("div", "cturn", hd); turn.style.transformOrigin = hd.style.transformOrigin;
-      const F = {}; Object.entries(p.tetes).forEach(([n, f]) => { const i = img(f, "cf", turn); i.style.visibility = n === "" ? "visible" : "hidden"; F[n] = i; });
+      box(o, [0, 0, 1, 1]); o.classList.add("ractor", "cine-pers"); const who = p.n.replace(/\d+$/, ""); o.dataset.who = who;
+      const sway = mk("div", "cine-port", o), bd = mk("div", "cine-corps", sway); box(bd, p.b); const strip = img(p.src, "cine-bande", bd); strip.style.width = p.g * 100 + "%";
+      const hd = mk("div", "cine-tete", sway); box(hd, p.tb); hd.style.transformOrigin = `${(p.piv[0] - p.tb[0]) / p.tb[2] * 100}% ${(p.piv[1] - p.tb[1]) / p.tb[3] * 100}%`; const turn = mk("div", "cine-tour", hd); turn.style.transformOrigin = hd.style.transformOrigin;
+      const F = {}; Object.entries(p.tetes).forEach(([n, f]) => { const i = img(f, "cine-f", turn); i.style.visibility = n === "" ? "visible" : "hidden"; F[n] = i; });
       sway.style.animationDelay = (-(k * 1.31) % 4).toFixed(2) + "s"; turn.style.animationDelay = (-(k * 2.17) % 6).toFixed(2) + "s"; bd.style.animationDelay = (-(k * .9) % 4).toFixed(2) + "s";
       const a = A[who] = { el: o, p, F, strip, hd, face: "", fr: p.g0, to: p.g0, mood: "", mo: 0, next: 0, blink: 0, hold: 0 }; frame(a, p.g0);
     });
-    (M.zones || []).forEach((z) => { const o = mk("div", "cp aff cine-aff", cam); box(o, z.b); o.dataset.aff = z.k; L.push([o, z.p || 0]); });   // affiches cliquables, à leur place exacte
+    (M.zones || []).forEach((z) => { const o = mk("div", "cine-p aff cine-aff", cam); box(o, z.b); o.dataset.aff = z.k; L.push([o, z.p || 0]); });   // affiches cliquables, à leur place exacte
     return { d, root, vue, cam, A, L, M };
   }
   function frame(a, i) { a.fr = i; a.strip.style.transform = `translate3d(${(-i / a.p.g * 100).toFixed(4)}%,0,0)`; const s = a.p.suit[i] || [0, 0]; a.hd.style.transform = `translate3d(${(s[0] / (a.p.tb[2] * S_W(a)) * 100).toFixed(3)}%,${(s[1] / (a.p.tb[3] * S_H(a)) * 100).toFixed(3)}%,0)`; }
@@ -95,7 +95,7 @@ window.Cine = (() => {
     const old = S; S = build(cfg.d, cfg); pre.delete(cfg.d); S.cfg = cfg; S.id = id; const me = S; const F = small() ? cfg.tel : cfg.ordi; S.f = S.f0 = F.base; host.appendChild(S.root); cls(); mood(); fit();
     const show = () => { if (S !== me) return; me.root.classList.add("in"); life(); if (cfg.salut) setTimeout(() => S === me && wave(cfg.salut, 3), 900); hideT = setTimeout(() => { if (S === me) W.el.classList.add("cine-on"); if (old) old.root.remove(); }, calm() ? 0 : 750); };
     const im = [...me.root.querySelectorAll("img")]; let done = false; const go = () => { if (!done) { done = true; show(); } };
-    Promise.all(im.filter((i) => !i.classList.contains("cf") || i.style.visibility !== "hidden").map((i) => i.decode ? i.decode().catch(() => { }) : 0)).then(go); setTimeout(go, 6000);
+    Promise.all(im.filter((i) => !i.classList.contains("cine-f") || i.style.visibility !== "hidden").map((i) => i.decode ? i.decode().catch(() => { }) : 0)).then(go); setTimeout(go, 6000);
     if (my !== tok) return;
   }
   function cls() { const c = S.cfg; S.root.classList.toggle("grave", !!c.grave); S.root.classList.toggle("tard", !!c.tard); S.root.setAttribute("aria-hidden", "true"); let t = document.getElementById("cine-alt"); if (!t) { t = mk("p", "sr-only"); t.id = "cine-alt"; const st = document.getElementById("stage"); st.parentNode.insertBefore(t, st); } t.textContent = c.alt || ""; }

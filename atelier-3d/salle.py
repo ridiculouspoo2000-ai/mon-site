@@ -20,7 +20,7 @@ def perso(n,X=None,t=0):
     def f():
         q=person(n,CAST[n](**a),p,**k)
         if n=='jade':   # la feuille pliée, tenue contre elle : seul le verso blanc est visible
-            w=q['J']['WL']; R=rotz(.12)@rotx(-.22); c=np.array(w)+np.array([.085,-.035,.045]); g=9; xs=np.linspace(-1,1,g); v=np.array([R@np.array([x*.105,.010*x*x-.012*abs(y),y*.148]) for y in xs for x in xs])+c; fa=np.array([(j*g+i,j*g+i+1,(j+1)*g+i+1,(j+1)*g+i) for j in range(g-1) for i in range(g-1)]); o=obj('feuille jade',v,fa,simple('papier plié','#fffdf6',.8,bump=.03,emis=.06),q['root']); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.0012
+            w=q['J']['WL']; R=rotz(.12)@rotx(-.22); c=np.array(w)+np.array([.137,-.046,.050]); g=9; xs=np.linspace(-1,1,g); v=np.array([R@np.array([x*.105,.010*x*x-.012*abs(y),y*.148]) for y in xs for x in xs])+c; fa=np.array([(j*g+i,j*g+i+1,(j+1)*g+i+1,(j+1)*g+i) for j in range(g-1) for i in range(g-1)]); o=obj('feuille jade',v,fa,simple('papier plié','#fffdf6',.8,bump=.03,emis=.06),q['root']); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.0012
         return q
     return monte(n,f)
 def chaise(x,y,yaw,hexc,s=1.):
@@ -34,16 +34,16 @@ def manteau(x,y,z,hexc,seed,L=.62,w=.17,capuche=True):
     """Blouson accroché à sa patère, qui pend avec ses plis."""
     rs=np.random.RandomState(seed); 
     def f(P):
-        q=P-np.array([x,y,z],np.float32); t=np.clip(-q[:,2]/L,0,1); W=w*(.42+.62*np.minimum(t*3.2,1)); fo=.016*np.sin(q[:,0]*62+seed+2.0*noise(P,8,seed))*np.clip(t*1.6,0,1)+.006*noise(P,28,seed+2)
-        d=ell(P*np.array([1,1,1]),(x,y-.055,z-L*.5),(w,.062,L*.54)); e=np.sqrt((np.maximum(np.abs(q[:,0])-W+.04,0))**2+(q[:,1]+.055)**2*1.)-.045+fo; e=np.maximum(e,np.abs(q[:,2]+L*.5)-L*.5); d=smin(e,d+.02,.03)
-        for g in(-1,1): d=smin(d,rc(P,(x+g*w*.72,y-.05,z-.09),(x+g*(w*.98+.01*rs.rand()),y-.055,z-L*.86),.040,.034)+.006*np.sin(P[:,2]*70+g),.022)
+        q=P-np.array([x,y,z],np.float32); t=np.clip(-q[:,2]/L,0,1); W=w*(.42+.62*np.minimum(t*3.2,1)); fo=.0075*np.sin(q[:,0]*55+seed+2.0*noise(P,8,seed))*np.clip(t*1.6,0,1)+.006*noise(P,28,seed+2)
+        d=ell(P*np.array([1,1,1]),(x,y-.055,z-L*.5),(w,.062,L*.54)); e=np.sqrt((np.maximum(np.abs(q[:,0])-W+.04,0))**2+(q[:,1]+.055)**2*1.)-.045+fo; e=np.maximum(e,np.abs(q[:,2]+L*.5)-L*.5); e=np.maximum(e,.0035-np.abs(q[:,0])+np.where(q[:,1]<-.06,0,-.05)); d=smin(e,d+.02,.02)
+        for g in(-1,1): d=smin(d,rc(P,(x+g*w*.62,y-.055,z-.07),(x+g*(w*1.02+.015),y-.085,z-L*.90),.046,.036)+.004*np.sin(P[:,2]*60+g+2*noise(P,14,seed)),.012)
         if capuche: d=smin(d,ell(P,(x,y-.085,z-.06),(.085,.055,.085)),.03)
         return d
     v,fa=sdfmesh(f,(x-.32,y-.18,z-L-.08),(x+.32,y+.02,z+.10),.0095); obj('manteau',v,fa,cloth_mat(hexc,'toile'))
 nuit_meubles=None
 def build(chars=True,nuit=False):
     s=reset()
-    if not nuit: sky(100,38,.24,.5,tint=8); sun(99,30,9.0,(1,.92,.78),2.2); s.view_settings.exposure=.75
+    if not nuit: sky(100,38,.24,.5,tint=8); sun(99,30,9.0,(1,.92,.78),2.2); s.view_settings.exposure=.86
     pass; rs=np.random.RandomState(8); s.cycles.max_bounces=5; s.cycles.diffuse_bounces=3; s.cycles.adaptive_threshold=.08
     # pièce : x de -3.4 à 4.6, mur du fond y=3.6, fenêtres à droite (x=4.6)
     X0,X1,Y1,HH=-3.4,4.7,3.7,2.85
@@ -125,7 +125,7 @@ def build(chars=True,nuit=False):
     if chars:
         for n in('zoe','theo','jade'): P[n]=perso(n)
     if nuit: return s
-    c=cam(OEIL,(.95,1.55,1.06),30,3.6,3.05); area((-1.9,-3.9,2.5),(.4,1,.9),2.4,26,(1,.95,.88)); return s,c,P
+    c=cam(OEIL,(.95,1.55,1.06),30,3.6,3.05); area((-1.9,-3.9,2.5),(.4,1,.9),2.4,58,(1,.96,.90)); return s,c,P
 if __name__=='__main__':
     mode,out=sys.argv[1],sys.argv[2]; os.makedirs(out,exist_ok=True); s,c,P=build()
     if mode=='apercu': render(out+'/salle.png',960,600,int(sys.argv[3]) if len(sys.argv)>3 else 24)

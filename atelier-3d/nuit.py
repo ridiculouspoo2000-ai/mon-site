@@ -27,7 +27,7 @@ def lit(x,yh,hexc,hex2,seed,genoux=None,couv=True):
 CY=2.12
 def meubles(Y1_,X1_,pc,rs):
     for i,(x,yh,h) in enumerate(((.62,Y1-.06,'#c9683f'),(2.0,2.30,'#3f7f8c'),(3.22,2.30,'#7a5aa0'),(3.92,Y1+.02,'#4f8a5c'))): lit(x,yh,h,'#e9d9b8',60+i,genoux=(1.66,.80) if i in(1,2) else None) if i<3 else None
-    lit(-.95,-.55+2.2,'#d2a13a','#fff',80)
+    lit(-1.42,-.55+2.2,'#d2a13a','#fff',80)
     # caisse de chevet, lanterne, livre, verre
     M=MB(); bo=wood('caisse','#c99a62','#966a3a','X',1.,.6); [M.box((2.61,CY,z),(.20,.28,.02)) for z in(.02,.42)]; [M.box((2.61+d,CY,.22),(.018,.28,.42)) for d in(-.095,.095)]; M.out('chevet',bo,.004)
     M=MB(); M.cyl((2.61,CY,.43),(2.61,CY,.452),.055,24); M.cyl((2.61,CY,.60),(2.61,CY,.625),.05,24); [M.cyl((2.61+.048*math.cos(a),CY+.048*math.sin(a),.45),(2.61+.048*math.cos(a),CY+.048*math.sin(a),.605),.003,6) for a in np.linspace(0,6.283,7)[:-1]]; M.torus((2.61,CY,.66),(0,1,0),.045,.004,24,6); M.out('lanterne',simple('laiton','#8a6a34',.35,1),smooth=True); M=MB(); M.cyl((2.61,CY,.455),(2.61,CY,.60),.036,20); M.out('verre lanterne',simple('lumière','#ffb765',.5,emis=7),smooth=True)
@@ -68,17 +68,18 @@ def perso(n,X=None,t=0):
         return q
     return monte(n,f)
 def bleute():   # le ciel du soir, tiré vers la nuit bleue
-    t=bpy.context.scene.world.node_tree; b=[n for n in t.nodes if n.type=='BACKGROUND'][0]; l=b.inputs[0].links[0]; src=l.from_socket; m=t.nodes.new('ShaderNodeMix'); m.data_type='RGBA'; m.inputs[0].default_value=.55; m.inputs[7].default_value=(.020,.050,.150,1); t.links.new(src,m.inputs[6]); t.links.new(m.outputs[2],b.inputs[0])
+    t=bpy.context.scene.world.node_tree; b=[n for n in t.nodes if n.type=='BACKGROUND'][0]; l=b.inputs[0].links[0]; src=l.from_socket; m=t.nodes.new('ShaderNodeMix'); m.data_type='RGBA'; m.inputs[0].default_value=.74; m.inputs[7].default_value=(.020,.060,.190,1); t.links.new(src,m.inputs[6]); t.links.new(m.outputs[2],b.inputs[0])
 def build(chars=True):
-    salle.nuit_meubles=meubles; s=salle.build(False,True); sky(112,-3.4,1.5,.25,tint=.02); bleute(); s.view_settings.exposure=1.0
+    salle.nuit_meubles=meubles; s=salle.build(False,True); sky(112,-3.4,1.5,.25,tint=.02); bleute(); s.view_settings.exposure=.78
     for o in list(bpy.data.objects):
         if o.name.startswith('luminaire'): pass
     from mathutils import Vector
     def point(p,w,col,r=.05):
         l=bpy.data.lights.new('pt','POINT'); l.energy=w; l.color=col; l.shadow_soft_size=r; o=bpy.data.objects.new('pt',l); bpy.context.scene.collection.objects.link(o); o.location=p
-    area((-1.2,-3.2,.55),(.6,1.2,.35),1.4,13,(1,.74,.50)); point((2.61,CY-.06,.72),7,(1,.60,.28),.06); [point((x,Y1-.22,2.16),2.6,(1,.66,.34),.10) for x in(-2.4,-.8,.8,2.4,4.0)]
-    area((-3.2,-2.9,2.0),(.4,.6,1.1),1.0,46,(1,.72,.46))                       # porte entrouverte, derrière vous à gauche
-    for w in((-2.75),(-.60),(1.55)): area((X1+.35,w,1.6),(1.2,w+.5,.5),1.6,11,(.34,.52,1.))   # lueur bleue du soir par les fenêtres
+    area((-.9,-2.6,.60),(.2,.6,.35),1.2,10,(1,.74,.50)); point((2.61,CY-.06,.72),7,(1,.60,.28),.06); [point((x,Y1-.22,2.16),2.2,(1,.66,.34),.10) for x in(-2.4,-.8,.8,2.4,4.0)]
+    area((-3.2,-2.9,2.0),(.4,.6,1.1),1.0,30,(1,.72,.46))                       # porte entrouverte, derrière vous à gauche
+    sun(104,33,1.15,(.36,.56,1.),.8)   # lune : taches bleues au sol, herbes argentées
+    for w in((-2.75),(-.60),(1.55)): area((X1+.35,w,1.6),(1.2,w+.5,.5),1.6,16,(.30,.50,1.))   # lueur bleue du soir par les fenêtres
     for p_,q_ in(((1.94,1.20,.95),(1.5,3.7,2.35)),((3.30,1.20,.90),(3.9,3.7,2.2))):
         l=bpy.data.lights.new('sp','SPOT'); l.energy=15; l.color=(1,.90,.70); l.spot_size=.55; l.spot_blend=.35; l.shadow_soft_size=.01; o=bpy.data.objects.new('sp',l); bpy.context.scene.collection.objects.link(o); o.location=p_; o.rotation_euler=(Vector(q_)-Vector(p_)).to_track_quat('-Z','Y').to_euler()
     lm=leaf_mat('herbe nuit',.42,.55); rs=np.random.RandomState(5)

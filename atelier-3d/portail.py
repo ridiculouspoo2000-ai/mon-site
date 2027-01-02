@@ -49,7 +49,7 @@ def build(chars=True):
         M=MB(); M.box(((bx0+bx1)/2,by-.012,.16),(bx1-bx0+.02,.05,.32)); M.out('soubassement',worn('soubassement','#8f8674',.95,.25,2,90,.6,.006,dirt='#5d5444',dirt_h=.3),.01)
         tm=tile_mat(); tiles('toit',bx0-.45,bx1+.45,by-.75,hh-.08,4.1,1.75,tm); M=MB(); M.box(((bx0+bx1)/2,by-.72,hh-.16),(bx1-bx0+.9,.04,.16)); M.out('planche',wood('planche','#8a6a48','#5f452d','X'),.006)
         M=MB(); M.cyl((bx0-.45,by-.82,hh-.10),(bx1+.45,by-.82,hh-.10),.062,12); M.cyl((3.1,by-.06,0),(3.1,by-.06,hh-.2),.042); M.out('gouttière',simple('zinc','#9aa0a1',.45,.7,bump=.1),smooth=True)
-        vit=glass(alpha=.34); bleuf=worn('menuiserie','#3c7f9c',.5,.15,4,120,.15,.001,hex2='#4b8ba6'); inter=simple('intérieur','#8a7350',.9,emis=.22)
+        vit=glass(alpha=.34); bleuf=worn('menuiserie','#3c7f9c',.5,.15,4,120,.15,.001,hex2='#4b8ba6'); inter=simple('intérieur','#b89a68',.9,emis=.5)
         for k,(wx,ww,z0,wh) in enumerate(((-7.4,1.9,.95,1.45),(-4.4,1.9,.95,1.45),(-1.2,1.7,.05,2.35),(1.35,1.9,.95,1.45),(4.9,1.9,.95,1.45),(8.2,1.9,.95,1.45))):
             M=MB(); M.box((wx,by+.02,z0+wh/2),(ww,.10,wh)); M.out('baie',inter); f=.065; M=MB()
             for dx in(-ww/2+f/2,0,ww/2-f/2): M.box((wx+dx,by-.045,z0+wh/2),(f,.07,wh))
@@ -85,7 +85,7 @@ def build(chars=True):
         gx0,gx1=-1.95,2.55
         for x in(gx0,gx1): M=MB(); M.box((x,0,1.12),(.40,.40,2.24)); M.out('pilier',blanc,.018); M=MB(); M.box((x,0,2.275),(.50,.50,.08)); M.out('chapeau',worn('pierre','#b5aa95',.9,.25,3,90,.6,.006),.014)
         M=MB(); M.box(((gx0+gx1)/2,-.03,2.66),(gx1-gx0+.36,.05,.56)); M.out('enseigne',bleu,.012); M=MB(); [M.cyl((x,0.02,2.3),(x,0.02,2.95),.028) for x in(gx0,gx1)]; M.out('poteaux enseigne',bleu,smooth=True)
-        bl=simple('lettres','#f5f2ea',.5); text("Bienvenue à l’ACM",((gx0+gx1)/2,-.062,2.775),.205,bl,depth=.005,font=FT); text("des Hautes Herbes",((gx0+gx1)/2,-.062,2.545),.205,bl,depth=.005,font=FT)
+        bl=simple('lettres','#f5f2ea',.5); text("Bienvenue à l’ACM",((gx0+gx1)/2,-.062,2.775),.205,bl,depth=.0015,font=FT); text("des Hautes Herbes",((gx0+gx1)/2,-.062,2.545),.205,bl,depth=.0015,font=FT)
         def leaf(x,sg,yaw):
             M=MB(); c,s_=math.cos(yaw),math.sin(yaw); q=lambda u,z:(x+sg*u*c,u*s_,z); 
             for z in(.16,.62,1.30): M.cyl(q(.05,z),q(2.0,z),.022)
@@ -98,6 +98,8 @@ def build(chars=True):
         drawing('dessin pilier',(gx1,-.206,1.55),.24,.30,[(1,0,0),(0,0,1),(0,-1,0)],2); drawing('dessin pilier2',(gx0+.02,-.206,1.52),.27,.21,[(1,0,0),(.05,0,1),(0,-1,0)],6)
         cs=['#e2702a','#f0b92c','#2b6fd6','#3b8f4a','#d65a90']; a=np.array((gx0+.1,-.05,2.33)); b=np.array((gx1-.1,-.05,2.33)); pt=[a+(b-a)*t-np.array([0,0,.30*4*t*(1-t)*.55]) for t in np.linspace(0,1,40)]; tube('ficelle',pt,.003,simple('ficelle','#d9cdb4',.9))
         for i in range(13): p=pt[2+3*i]; q=pt[min(39,4+3*i)]; M=MB(); M.add([p,q,(p+q)/2-np.array([rs.normal(0,.015),rs.normal(-.02,.03),.19])],[(0,1,2)]); M.out('fanion',cloth_mat(cs[i%5],'toile'))
+        M=MB(); M.box((gx0+.02,-.215,1.02),(.26,.04,.34)); M.out('boîte aux lettres',worn('boîte','#d9a733',.45,.15,4,120,.1,.001,hex2='#b98a2a',metal=.2),.008); M=MB(); M.box((gx0+.02,-.237,1.12),(.17,.004,.014)); M.out('fente',simple('fente','#1b1712',.8))
+        M=MB(); M.box((gx1,-.205,1.10),(.24,.006,.16)); M.out('plaque horaires',simple('plaque','#f3efe4',.35,coat=.5),.003); [tube('ligne plaque',[(gx1-.09,-.210,1.15-.022*k),(gx1-.09+(.17,.12,.15,.10,.13)[k],-.210,1.15-.022*k)],.0026 if k==0 else .0015,simple('encre','#1f4f86',.5)) for k in range(5)]
         M=MB(); M.cyl((gx1+.22,-.18,.62),(gx1+.22,-.02,.62),.008); M.out('patère',bleu)
         backpack('sac accroché',(gx1+.62,-.16,.60),.1,'#e2702a',.82,.05)
     P={}

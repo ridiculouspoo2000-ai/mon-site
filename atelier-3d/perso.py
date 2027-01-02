@@ -43,6 +43,11 @@ def cloth_mat(hexc,kind='maille',var=.1):
         w=x.n('ShaderNodeTexWave',i_Scale=70.,i_Distortion=1.2,bands_direction='X'); x.l(tc.outputs['Object'],w.inputs['Vector'])
         m=x.n('ShaderNodeMath',operation='ADD'); x.l(w.outputs[1],m.inputs[0]); x.l(n2.outputs[0],m.inputs[1]); x.bump(m.outputs[0],.28,.0012)
     else: x.bump(n2.outputs[0],.25,.0008)
+    fin=[n for n in x.t.nodes if n.type=='BUMP'][0]; mp=x.n('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1,1,.62) if kind!='jean' else (1,1,.85); mp.inputs['Rotation'].default_value=(.35,.55,0); x.l(tc.outputs['Object'],mp.inputs[0])
+    pl=x.n('ShaderNodeTexNoise',i_Scale={'maille':8.5,'jean':11.,'toile':10.}[kind],i_Detail=2.2,i_Roughness=.45,i_Distortion=1.1); x.l(mp.outputs[0],pl.inputs['Vector']); rg=x.n('ShaderNodeMath',operation='SUBTRACT'); rg.inputs[1].default_value=.5; x.l(pl.outputs[0],rg.inputs[0]); ab=x.n('ShaderNodeMath',operation='ABSOLUTE'); x.l(rg.outputs[0],ab.inputs[0]); pw=x.n('ShaderNodeMath',operation='POWER'); pw.inputs[1].default_value=.7; x.l(ab.outputs[0],pw.inputs[0])
+    gb=x.n('ShaderNodeBump',i_Strength={'maille':.40,'jean':.44,'toile':.40}[kind],i_Distance=.024); x.l(pw.outputs[0],gb.inputs['Height']); x.l(gb.outputs[0],fin.inputs['Normal'])
+    # creux des plis un peu plus sombres, arêtes usées
+    ds=x.n('ShaderNodeMapRange'); ds.inputs[1].default_value=0; ds.inputs[2].default_value=.16; ds.inputs[3].default_value=.74; ds.inputs[4].default_value=1.06; x.l(ab.outputs[0],ds.inputs[0]); mu=x.n('ShaderNodeMix',data_type='RGBA',blend_type='MULTIPLY'); mu.inputs[0].default_value=.75; x.l(ramp.outputs[2],mu.inputs[6]); x.l(ds.outputs[0],mu.inputs[7]); x.l(mu.outputs[2],x.b.inputs['Base Color'])
     x.set(Roughness=.88,Sheen_Weight=.35,Sheen_Roughness=.5,Specular_IOR_Level=.2); x.b.inputs['Sheen Tint'].default_value=mix(c,(1,1,1),.5); return x.m
 def simple(name,hexc,rough=.5,metal=0,spec=.5,coat=0,emis=0,bump=0,scale=60.):
     x=NT(name); c=srgb(hexc) if isinstance(hexc,str) else hexc; x.set(Base_Color=c,Roughness=rough,Metallic=metal,Specular_IOR_Level=spec,Coat_Weight=coat)
@@ -165,13 +170,13 @@ def head(name,A,X,par,res=.0021,hair=True):
             g=k/3; q.append(np.stack([s*(bx+g*.0072),by-.0006-g*.0006+g*.0016*u,bz+g*(.0028-.0042*u)],-1))
         O.append(curves(name+' sourcils',np.stack(q,1),np.linspace(.00042,.0001,4),A['m_hair'],par))
     if op>.05:   # intérieur de la bouche
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1); b=bpy.context.object; b.parent=par; b.scale=(mw*.95,.018,.013*op+.004); b.location=(0,yc(0)+.020,zc(0)-.004*op); b.data.materials.append(A['m_mouth']); O.append(b)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1); b=bpy.context.object; b.parent=par; b.scale=(mw*.95,.018,.013*op+.004); b.location=(0,yc(0)+.0275,zc(0)-.004*op); b.data.materials.append(A['m_mouth']); O.append(b)
         a=np.linspace(-1,1,17); tv=[];tf=[]
         for i,x in enumerate(a): 
             xx=x*mw*.80; top=zc(xx)*.7+zc(0)*.3+.0035; tv+= [(xx,yc(xx)+.0040,top),(xx,yc(xx)+.0036,top-.0078*(1-.35*x*x))]
             if i: tf.append((2*i-2,2*i-1,2*i+1,2*i))
         O.append(obj(name+' dents',np.array(tv),np.array(tf),A['m_teeth'],par))
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1); b=bpy.context.object; b.parent=par; b.scale=(mw*.55,.012,.0045); b.location=(0,yc(0)+.014,zc(0)-.0125*op); b.data.materials.append(A['m_tongue']); O.append(b); bpy.ops.object.shade_smooth()
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1); b=bpy.context.object; b.parent=par; b.scale=(mw*.55,.012,.0045); b.location=(0,yc(0)+.0165,zc(0)-.0125*op); b.data.materials.append(A['m_tongue']); O.append(b); bpy.ops.object.shade_smooth()
     if hair: O+=hairdo(name,A,f,par)
     return O
 
@@ -303,7 +308,7 @@ def person(name,A,P,loc=(0,0),yaw=0,z0=0,X={},res=.0055,voit=None):
         t=(Q-e)@nrm(w-e); m_=.55+.45*noise(Q,31,(3 if i=='L' else 9)); fd=(np.exp(-(t/.055)**2)*.0036+np.exp(-((t-fa_*.84)/.04)**2)*.0034+np.exp(-((Q-S)@nrm(e-S)/.06)**2)*.0012)*m_
         d=d+fd*np.sin(t*165/(H**.5)+noise(Q,24,4)*3.0+Q[:,0]*(60 if i=='L' else -60)); return smax(d,(Q-w2)@nrm(w-e),.005)
     def top(Q,g=0):
-        d=torso(Q,g); q=(Q-pel); fold=.0030*noise(Q*V(1,1,.55),34,3)*np.clip(1.15-(q[:,2])/(.34*H),0,1)+.0022*np.sin(q[:,2]*95+noise(Q,18,5)*2.5)*np.exp(-((q[:,2]+.0*H)/(.06*H))**2)
+        d=torso(Q,g); q=(Q-pel); s_=np.abs(q[:,0])*9-q[:,2]*15+noise(Q,9,6)*1.3; fold=.0034*noise(Q*V(1,1,.55),34,3)*np.clip(1.15-(q[:,2])/(.34*H),0,1)+.0030*np.sin(s_*3.1)*np.clip(np.abs(q[:,0])/(.06*H),0,1)*np.exp(-((q[:,2]-.17*H)/(.10*H))**2)+.0022*np.sin(q[:,2]*95+noise(Q,18,5)*2.5)*np.exp(-((q[:,2]+.0*H)/(.06*H))**2)
         d=d+fold
         for i in 'LR': d=smin(d,sleeve(Q,i,g,tee),.020*H)
         d=smax(d,hemz+.004*np.sin(Q[:,0]*30)-Q[:,2],.006); return smax(d,(Q-(che+V(0,0,(.014 if A['cut'] in('tee','pull','sweat') else .024)*H)))@nrm(V(0,-.45,1)),.004)
@@ -312,11 +317,16 @@ def person(name,A,P,loc=(0,0),yaw=0,z0=0,X={},res=.0055,voit=None):
         def card(Q):
             d=top(Q,.004); q=Q-che; t=np.clip(-(q[:,2]+.02*H)/(.25*H),0,1.3); gap=.040*H*(1-t*.42)*(t<1.31)+.004; 
             slot=np.maximum(np.abs(q[:,0])-gap,Q[:,1]-pel[1]+.01); return smax(d,-slot,.007)
-        obj_('gilet',card,lo2,hi2,A['m_top']); obj_('haut',lambda Q: smax(smax(torso(Q,-.001)+.0016*noise(Q,30,8),hemz+.045*H-Q[:,2],.004),(Q-(che+V(0,0,.006*H)))@nrm(V(0,.75,1)),.003),lo2,hi2,A['m_under'])
+        obj_('gilet',card,lo2,hi2,A['m_top']); obj_('haut',lambda Q: smax(smax(torso(Q,-.001)+.007*np.clip((pel[2]+.07*H-Q[:,2])/(.06*H),0,1)+.0016*noise(Q,30,8),hemz+.045*H-Q[:,2],.004),(Q-(che+V(0,0,.006*H)))@nrm(V(0,.75,1)),.003),lo2,hi2,A['m_under'])
     else: obj_('haut',top,lo2,hi2,A['m_top'])
     if tee:
         for i in 'LR':
             S,e,w=J['S'+i],J['E'+i],J['W'+i]; obj_('bras',lambda Q: smin(rc(Q,S,e,sr*.80,sr*.72),rc(Q,e,w,sr*.73,sr*.56),.02),np.minimum(np.minimum(S,e),w)-.07,np.maximum(np.maximum(S,e),w)+.07,A['m_arm'])
+    if A['cut'] in('tee','chemise','pull','sweat'):
+        cz=hemz+.011; an_=np.linspace(0,2*math.pi,44,endpoint=False); pts=[]
+        for a_ in an_:
+            rr=np.linspace(.26,.02,120); Q=np.stack([np.sin(a_)*rr+pel[0],-np.cos(a_)*rr+pel[1],0*rr+cz+.004*np.sin(np.sin(a_)*rr*30)],-1).astype(np.float32); D=top(Q); k_=np.argmax(D<0); pts.append(tuple(Q[k_]))
+        body.append(tube(name+' ourlet',pts,.0016 if A['cut'] in('tee','chemise') else .0030,A['m_rib'],root,cyc=True))
     # col : bord-côte, capuche ou col de chemise
     nb=che+V(0,.008,(.008 if A['cut'] in('tee','pull') else .014)*H); Rn=(.046 if kid else .043 if fem else .047)*H
     def ring(Q,rz,rt): q=(Q-nb)@rotx(-.30); return np.hypot(np.hypot(q[:,0],q[:,1]*1.06)-Rn*rz,q[:,2]*.75)-rt
@@ -343,6 +353,12 @@ def person(name,A,P,loc=(0,0),yaw=0,z0=0,X={},res=.0055,voit=None):
             q=l if q is None else smin(q,l,.012)
         return smin(d,q,.035*H)
     obj_('pantalon',pants,V(lo[0],lo[1],min(J['AL'][2],J['AR'][2])-.03),V(hi[0],hi[1]+.03,pel[2]+.10*H),A['m_bot'])
+    ys=np.linspace(-.3,.02,110)
+    for s in (-1,1):   # entrée des poches, puis surpiqûre
+        pts=[]
+        for t in np.linspace(0,1,9):
+            xx,zz=s*(.030*H+.034*H*t),pel[2]-.060*H-.030*H*t**2.2; D=pants(np.stack([0*ys+xx,ys,0*ys+zz],-1).astype(np.float32)); pts.append((xx,ys[np.argmax(D<0)]-.0006,zz))
+        body.append(tube(name+' poche',pts,.0017,A['m_bot'],root))
     if A.get('skirt'):
         def sk(Q):
             q=Q-pel; t=np.clip((.03*H-q[:,2])/(.20*H),0,1); a=np.arctan2(q[:,0],q[:,1]); r=np.hypot(q[:,0]/1.25,q[:,1]); R_=cd*1.10+t*.060*H+t*.010*np.sin(a*11); return np.maximum(np.abs(r-R_)-.004,np.abs(q[:,2]+.075*H)-.11*H)

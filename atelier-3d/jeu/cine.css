@@ -28,7 +28,7 @@
 .cine.tard::after{content:'';position:absolute;inset:0;background:rgba(7,10,26,.46);pointer-events:none}
 /* téléphone : la scène occupe le haut de l'écran et se fond dans la couleur du sol, sous la carte de texte */
 .cine.tel{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
-body.cine-vue #world{background:var(--cine-sol,#2b2c2a)}
+body.cine-vue #world{background:#8d8a82}body.cine-vue #world:has(.cine-salle){background:#6e4c31}body.cine-vue #world:has(.cine-nuit){background:#1d1a1c}
 /* animations réduites : tout est immobile, rien ne glisse */
 body.calm .cine,body.calm .cine *,html.calm .cine *{animation:none!important;transition:none!important}
 body.calm .cp-avant{opacity:1}

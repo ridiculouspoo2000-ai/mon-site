@@ -42,7 +42,9 @@ def export(cle,out,cam,ordre,perso,fiches,spp=dict(dehors=40,fond=56,plan=40,per
     from PIL import Image
     brut=out+'/brut'; os.makedirs(brut,exist_ok=True); mj=out+'/plans.json'; meta=json.load(open(mj)) if os.path.exists(mj) and seul else dict(cle=cle,w=W,h=H,plans=[]); tous=[n for n,_,_ in ordre]
     def tire(nom,show,hold,bd,sp,alpha=True):
-        vis(show,hold); f='%s/%s.png'%(brut,nom); render(f,W,H,sp,bd,alpha); return f
+        f='%s/%s.png'%(brut,nom)
+        if os.environ.get('REPRISE') and os.path.exists(f): return f
+        vis(show,hold); render(f,W,H,sp,bd,alpha); return f
     def boite(bd): return [round(bd[0],5),round(1-bd[3],5),round(bd[1]-bd[0],5),round(bd[3]-bd[2],5)]   # x,y,l,h depuis le haut
     res=[]
     for n,typ,prof in ordre:
